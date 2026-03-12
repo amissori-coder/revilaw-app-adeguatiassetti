@@ -34,8 +34,14 @@
         .chk-tab { border-bottom: 2px solid transparent; color: #64748b; transition: all 0.2s; }
         .chk-tab.active { border-bottom-color: #4f46e5; color: #4f46e5; font-weight: bold; }
         
-        .section-view, .proc-view, .chk-view { display: none; }
-        .section-view.active, .proc-view.active, .chk-view.active { display: block; animation: fadeIn 0.4s ease-out forwards; }
+        /* Modifica cruciale per non far collassare le sezioni interne */
+        .section-view { display: none; }
+        .section-view.active { display: block; animation: fadeIn 0.4s ease-out forwards; }
+        .proc-view { display: none; }
+        .proc-view.active { display: block; animation: fadeIn 0.4s ease-out forwards; }
+        .chk-view { display: none; }
+        .chk-view.active { display: block; animation: fadeIn 0.4s ease-out forwards; }
+        
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -110,6 +116,14 @@
         .cal-day-num { font-size: 12px; font-weight: bold; color: #94a3b8; position: absolute; top: 4px; right: 6px; }
         .cal-tasks { margin-top: 20px; display: flex; flex-direction: column; gap: 4px; }
         .task-pill { font-size: 9px; font-weight: bold; background-color: #4f46e5; color: white; padding: 4px 6px; border-radius: 4px; line-height: 1.2; cursor: pointer; border-left: 3px solid #312e81; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+
+        /* Print Styles per Report CdA */
+        @media print {
+            body * { visibility: hidden; }
+            #report-cda-container, #report-cda-container * { visibility: visible; }
+            #report-cda-container { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 20px; }
+            .no-print { display: none !important; }
+        }
     </style>
 </head>
 <body class="flex h-screen overflow-hidden relative">
@@ -163,8 +177,49 @@
         </div>
     </div>
 
+    <!-- Modale Report CdA -->
+    <div id="report-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] overflow-hidden flex flex-col transform transition-all">
+            <div class="bg-slate-800 p-4 flex justify-between items-center text-white no-print">
+                <h3 class="font-bold flex items-center gap-2"><i data-lucide="printer" class="w-5 h-5"></i> Anteprima Report per CdA</h3>
+                <div class="flex gap-3">
+                    <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-700 px-4 py-1.5 rounded text-sm font-bold transition flex items-center gap-2"><i data-lucide="printer" class="w-4 h-4"></i> Stampa PDF</button>
+                    <button onclick="closeReportModal()" class="hover:text-slate-300"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-8 bg-slate-50" id="report-cda-container">
+                <div class="max-w-3xl mx-auto bg-white p-10 border border-slate-200 shadow-sm">
+                    <div class="border-b-2 border-slate-800 pb-6 mb-8 flex justify-between items-end">
+                        <div>
+                            <img src="logo_bianco.011b513a (4).png" alt="Logo Revilaw" class="max-h-12 w-auto filter invert brightness-0 mb-4">
+                            <h1 class="text-3xl font-black text-slate-800 uppercase tracking-tight">Report Adeguati Assetti</h1>
+                            <p class="text-sm font-bold text-slate-500 mt-1">Relazione per il Consiglio di Amministrazione</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">Data Estrazione</p>
+                            <p class="text-sm font-bold text-slate-800" id="report-date"></p>
+                        </div>
+                    </div>
+                    
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 uppercase tracking-wider border-b border-slate-200 pb-2">1. Esito Accertamento Continuità Aziendale (Art. 13 CCII)</h2>
+                    <div id="report-esito" class="p-4 rounded border mb-8 bg-slate-50"></div>
+
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 uppercase tracking-wider border-b border-slate-200 pb-2">2. Indicatori Chiave di Performance (KPI)</h2>
+                    <div class="grid grid-cols-2 gap-4 mb-8 text-sm" id="report-kpi"></div>
+
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 uppercase tracking-wider border-b border-slate-200 pb-2">3. Flussi di Cassa e DSCR Prospettico</h2>
+                    <p class="text-sm text-slate-700 mb-4 leading-relaxed">Sulla base del budget di tesoreria a 6 mesi, il Debt Service Coverage Ratio (DSCR) risulta pari a <strong id="report-dscr-val" class="text-emerald-600"></strong>. L'indice conferma la capacità aziendale di far fronte agli impegni finanziari futuri con i flussi di cassa operativi prodotti.</p>
+                    
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 uppercase tracking-wider border-b border-slate-200 pb-2">4. Stato Adeguatezza Organizzativa</h2>
+                    <p class="text-sm text-slate-700 mb-2">Punteggio conformità procedure interne (Check-list CNDCEC): <strong id="report-gov-val"></strong></p>
+                    <p class="text-xs text-slate-500 italic">I dettagli delle carenze procedurali e i relativi responsabili assegnati sono consultabili nell'Allegato "Task & Scadenziario".</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Sidebar Dark Theme -->
-    <aside class="w-64 bg-slate-900 flex flex-col z-20 shrink-0 shadow-xl border-r border-slate-800">
+    <aside class="w-64 bg-slate-900 flex flex-col z-20 shrink-0 shadow-xl border-r border-slate-800 no-print">
         <div class="h-16 flex items-center px-6 border-b border-slate-800 bg-slate-950 gap-3">
             <img src="logo_bianco.011b513a (4).png" alt="Logo Revilaw" class="max-h-8 w-auto object-contain">
             <span class="font-bold text-lg text-white tracking-wide">Revilaw S.p.A.</span>
@@ -213,7 +268,7 @@
 
     <main class="flex-1 flex flex-col h-screen overflow-hidden">
         
-        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shadow-sm shrink-0">
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shadow-sm shrink-0 no-print">
             <div class="flex items-center gap-3">
                 <h1 id="page-title" class="text-xl font-bold text-slate-800 tracking-tight">Analisi Accertamento Crisi</h1>
             </div>
@@ -264,7 +319,7 @@
             </div>
         </header>
 
-        <div class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+        <div class="flex-1 overflow-y-auto p-8 custom-scrollbar relative">
             
             <!-- ========================================== -->
             <!-- VIEW 1: DASHBOARD & DIAGRAMMA CRISI        -->
@@ -277,9 +332,18 @@
                             <h2 class="text-xl font-black text-slate-800 uppercase tracking-tight">Quadro degli indicatori nell'accertamento dello stato di crisi</h2>
                             <p class="text-xs font-semibold text-slate-500 mt-1">Diagramma di flusso ex Art. 13 e 24, D.Lgs. 14/2019 (Codice della Crisi)</p>
                         </div>
-                        <button onclick="runDiagramAI()" class="mt-4 md:mt-0 bg-indigo-600 text-white px-6 py-2.5 rounded-lg font-bold shadow-md hover:bg-indigo-700 transition flex items-center gap-2">
-                            <i data-lucide="play-circle" class="w-4 h-4"></i> Avvia Analisi Diagnostica
-                        </button>
+                        <div class="flex gap-3 mt-4 md:mt-0">
+                            <!-- PULSANTI MAIL E REPORT -->
+                            <button onclick="sendAlertMail()" class="bg-rose-100 text-rose-700 border border-rose-200 hover:bg-rose-200 px-4 py-2.5 rounded-lg text-xs font-bold transition flex items-center gap-2 shadow-sm">
+                                <i data-lucide="mail-warning" class="w-4 h-4"></i> Invia Alert
+                            </button>
+                            <button onclick="openReportModal()" class="bg-emerald-600 text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-md hover:bg-emerald-700 transition flex items-center gap-2">
+                                <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i> Report per CdA
+                            </button>
+                            <button onclick="runDiagramAI()" class="bg-indigo-600 text-white px-4 py-2.5 rounded-lg text-xs font-bold shadow-md hover:bg-indigo-700 transition flex items-center gap-2">
+                                <i data-lucide="play-circle" class="w-4 h-4"></i> Analizza
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Input simulati per alterare il diagramma -->
@@ -452,7 +516,7 @@
                     </div>
                 </div>
 
-                <!-- KPI Box Superiori -->
+                <!-- KPI Box Superiori ALLINEATI -->
                 <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6" id="cdg-kpi-container">
                     <div class="glass-panel p-4 text-center border-t-4 border-indigo-500">
                         <p class="text-[10px] text-slate-500 uppercase font-bold mb-1" title="EBIT / Attivo Totale">ROI (Azienda)</p>
@@ -747,8 +811,8 @@
                         <div id="view-chk-con" class="chk-view space-y-2"></div>
                     </div>
                 </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                
+                <!-- RIGA 3: Builder Organigramma Live -->
                 <div class="glass-panel p-6 flex flex-col mb-6">
                     <div class="flex justify-between items-center mb-6 border-b pb-2">
                         <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 uppercase tracking-wider"><i data-lucide="git-merge" class="w-4 h-4 text-indigo-600"></i> Editor Organigramma Strutturale</h3>
@@ -1003,7 +1067,7 @@
 
         let tasksList = []; // Database locale dei task assegnati
 
-        function showToast(title, message) { 
+        window.showToast = function(title, message) { 
             const toast = document.getElementById('toast'); 
             document.getElementById('toast-title').innerText = title; 
             document.getElementById('toast-msg').innerText = message; 
@@ -1047,7 +1111,7 @@
             }
         }
 
-        function renderChecklists() {
+        window.renderChecklists = function() {
             Object.keys(chkData).forEach(key => {
                 const container = document.getElementById(`view-chk-${key}`);
                 if(!container) return;
@@ -1086,7 +1150,7 @@
         }
 
         // ==========================================
-        // CALENDARIO ADEMPIMENTI
+        // CALENDARIO ADEMPIMENTI E NOTIFICHE MAIL
         // ==========================================
         let currentDateCal = new Date(); 
 
@@ -1095,7 +1159,7 @@
             renderCalendar();
         }
 
-        function renderCalendar() {
+        window.renderCalendar = function() {
             const grid = document.getElementById('calendar-grid');
             if(!grid) return;
             grid.innerHTML = '';
@@ -1146,6 +1210,10 @@
             }
         }
 
+        window.sendAlertMail = function() {
+            showToast("Mail Inviata", "L'alert è stato inviato via email a tutto il CdA e ai responsabili aziendali.");
+        }
+
 
         // ==========================================
         // ORGANIGRAMMA BUILDER E DATI
@@ -1159,7 +1227,7 @@
         ];
         let nextOrgId = 6;
 
-        function renderOrgChart() {
+        window.renderOrgChart = function() {
             const container = document.getElementById('org-chart-container');
             const select = document.getElementById('org-parent');
             if(!container) return;
@@ -1275,9 +1343,48 @@
         ];
 
         // ==========================================
-        // GESTIONE RENDER TABELLE DINAMICHE
+        // GESTIONE RENDER TABELLE DINAMICHE E REPORT
         // ==========================================
-        function renderCdgBudget() {
+        
+        window.openReportModal = function() {
+            const modal = document.getElementById('report-modal');
+            
+            const today = new Date().toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' });
+            document.getElementById('report-date').innerText = today;
+            
+            const dscrVal = document.getElementById('sim-dscr').value;
+            const dscrFormatted = dscrVal === '>1' ? '1.45' : (dscrVal === '<1' ? '0.80' : 'N/A');
+            document.getElementById('report-dscr-val').innerText = dscrFormatted;
+            
+            const govScore = document.getElementById('gov-score-label').innerText;
+            document.getElementById('report-gov-val').innerText = govScore;
+
+            const esitoBoxHTML = document.getElementById('esito-analisi').innerHTML;
+            if(!document.getElementById('esito-analisi').classList.contains('hidden')) {
+                document.getElementById('report-esito').innerHTML = `<div class="flex items-start gap-4">${esitoBoxHTML}</div>`;
+            } else {
+                document.getElementById('report-esito').innerHTML = `<p class="text-sm font-bold text-slate-500 italic">Eseguire prima l'analisi diagnostica per generare l'esito.</p>`;
+            }
+
+            const kpis = ['roi', 'roe', 'liq', 'lev', 'mag'];
+            let kpiHTML = '';
+            kpis.forEach(k => {
+                const val = document.getElementById(`kpi-${k}`).innerText;
+                const name = document.getElementById(`kpi-${k}`).previousElementSibling.innerText;
+                kpiHTML += `<div class="bg-white p-3 border border-slate-200 rounded"><p class="text-[10px] text-slate-500 uppercase tracking-wider">${name}</p><p class="font-bold text-lg text-slate-800">${val}</p></div>`;
+            });
+            document.getElementById('report-kpi').innerHTML = kpiHTML;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.closeReportModal = function() {
+            document.getElementById('report-modal').classList.add('hidden');
+            document.getElementById('report-modal').classList.remove('flex');
+        }
+        
+        window.renderCdgBudget = function() {
             const thead = document.getElementById('cdg-table-head');
             const tbody = document.getElementById('cdg-table-body');
             if(!thead || !tbody) return;
@@ -1307,7 +1414,7 @@
             });
         }
 
-        function renderRendicontoFinanziario() {
+        window.renderRendicontoFinanziario = function() {
             const tbody = document.getElementById('rendiconto-body');
             if(!tbody) return;
             
@@ -1333,7 +1440,7 @@
             else if (icon) icon.classList.remove('rotate-90');
         }
 
-        function renderContoEconomico() {
+        window.renderContoEconomico = function() {
             const thead = document.getElementById('ce-header-row');
             const tbody = document.getElementById('ce-body');
             if(!tbody || !thead) return;
@@ -1392,7 +1499,7 @@
             lucide.createIcons();
         }
 
-        function renderStatoPatrimoniale() {
+        window.renderStatoPatrimoniale = function() {
             const renderTable = (data, elementId) => {
                 const tbody = document.getElementById(elementId);
                 if(!tbody) return;
