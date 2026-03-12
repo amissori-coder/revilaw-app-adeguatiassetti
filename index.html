@@ -1,0 +1,1679 @@
+﻿<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Software Adeguati Assetti - Enterprise & AI Copilot</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        body { background-color: #f1f5f9; font-family: 'Inter', system-ui, sans-serif; color: #334155; }
+        
+        .glass-panel { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03); }
+        
+        .details-row { display: none; background-color: #f8fafc; }
+        .details-row.open { display: table-row; animation: fadeInRow 0.3s ease; }
+        @keyframes fadeInRow { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .cursor-pointer:hover { background-color: #f1f5f9; }
+        
+        .nav-item { border-left: 4px solid transparent; transition: all 0.2s; color: #94a3b8; }
+        .nav-item:hover { background-color: #1e293b; color: #f8fafc; }
+        .nav-item.active { background-color: #1e293b; color: #38bdf8; font-weight: 600; border-left: 4px solid #38bdf8; }
+        
+        .proc-item { border-left: 3px solid transparent; transition: all 0.2s; color: #475569; }
+        .proc-item:hover { background-color: #f8fafc; }
+        .proc-item.active { background-color: #f1f5f9; color: #0f172a; font-weight: 600; border-left: 3px solid #4f46e5; }
+
+        .chk-tab { border-bottom: 2px solid transparent; color: #64748b; transition: all 0.2s; }
+        .chk-tab.active { border-bottom-color: #4f46e5; color: #4f46e5; font-weight: bold; }
+        
+        .section-view, .proc-view, .chk-view { display: none; }
+        .section-view.active, .proc-view.active, .chk-view.active { display: block; animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Stili per Diagramma Crisi (SVG + HTML) */
+        .flow-node { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; z-index: 10; transition: all 0.5s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .flow-diamond { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); background-color: #93c5fd; color: #1e3a8a; font-weight: bold; border-radius: 0; }
+        .flow-rect { border-radius: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .node-active-blue { background-color: #3b82f6 !important; color: white !important; box-shadow: 0 0 15px rgba(59,130,246,0.5); }
+        .node-active-red { background-color: #ef4444 !important; color: white !important; box-shadow: 0 0 15px rgba(239,68,68,0.5); }
+        .node-active-green { background-color: #10b981 !important; color: white !important; box-shadow: 0 0 15px rgba(16,185,129,0.5); }
+        .node-dimmed { opacity: 0.3; filter: grayscale(100%); }
+
+        .svg-line { fill: none; stroke: #cbd5e1; stroke-width: 3; transition: all 0.5s ease; }
+        .line-active-blue { stroke: #3b82f6; }
+        .line-active-red { stroke: #ef4444; }
+        .line-active-green { stroke: #10b981; }
+        .line-dimmed { opacity: 0.2; }
+
+        .flow-label { position: absolute; background: white; padding: 2px 6px; font-size: 11px; font-weight: bold; color: #64748b; border: 1px solid #e2e8f0; border-radius: 4px; z-index: 20; transition: all 0.5s ease; }
+        .label-active-blue { color: #1d4ed8; border-color: #3b82f6; background: #eff6ff; }
+        .label-active-red { color: #b91c1c; border-color: #ef4444; background: #fef2f2; }
+        .label-active-green { color: #047857; border-color: #10b981; background: #ecfdf5; }
+        .label-dimmed { opacity: 0.3; }
+
+        /* Organigramma CSS */
+        .org-tree ul { padding-top: 20px; position: relative; transition: all 0.5s; display: flex; justify-content: center; }
+        .org-tree li { float: left; text-align: center; list-style-type: none; position: relative; padding: 20px 5px 0 5px; transition: all 0.5s; }
+        .org-tree li::before, .org-tree li::after { content: ''; position: absolute; top: 0; right: 50%; border-top: 2px solid #cbd5e1; width: 50%; height: 20px; }
+        .org-tree li::after { right: auto; left: 50%; border-left: 2px solid #cbd5e1; }
+        .org-tree li:only-child::after, .org-tree li:only-child::before { display: none; }
+        .org-tree li:only-child { padding-top: 0; }
+        .org-tree li:first-child::before, .org-tree li:last-child::after { border: 0 none; }
+        .org-tree li:last-child::before { border-right: 2px solid #cbd5e1; border-radius: 0 5px 0 0; }
+        .org-tree li:first-child::after { border-radius: 5px 0 0 0; }
+        .org-tree ul ul::before { content: ''; position: absolute; top: 0; left: 50%; border-left: 2px solid #cbd5e1; width: 0; height: 20px; }
+        .org-node { border: 1px solid #e2e8f0; padding: 12px; display: inline-flex; flex-direction: column; align-items: center; border-radius: 8px; background-color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.05); position: relative; min-width: 140px; border-top: 3px solid #4f46e5; z-index: 10;}
+        .org-node.level-0 { border-top-color: #4338ca; background-color: #eef2ff; }
+        .org-node.level-1 { border-top-color: #10b981; }
+        .org-node.level-2 { border-top-color: #f59e0b; }
+
+        .editable-active { outline: 1px dashed #818cf8 !important; background-color: #f8fafc; padding: 2px; border-radius: 4px; cursor: text; transition: all 0.2s; }
+        .editable-active:focus { outline: 2px solid #4f46e5 !important; background-color: #ffffff; }
+        
+        #toast { visibility: hidden; opacity: 0; transition: all 0.3s ease-in-out; }
+        #toast.show { visibility: visible; opacity: 1; transform: translateY(-10px); }
+        
+        /* Toggle Switch */
+        .toggle-checkbox:checked { right: 0; border-color: #ef4444; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #ef4444; }
+        .toggle-checkbox { right: 0; z-index: 1; border-color: #e2e8f0; transition: all 0.3s; }
+        .toggle-label { width: 2.5rem; height: 1.25rem; background-color: #cbd5e1; border-radius: 9999px; transition: all 0.3s; }
+        .toggle-dot { top: 0.125rem; left: 0.125rem; width: 1rem; height: 1rem; background-color: white; border-radius: 50%; transition: all 0.3s; }
+        .toggle-checkbox:checked ~ .toggle-dot { transform: translateX(1.25rem); }
+        
+        .select-period { appearance: none; background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23475569%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: right 0.2rem top 50%; background-size: 1rem auto; padding-right: 1.5rem; }
+
+        /* Modal Background */
+        #task-modal { transition: opacity 0.2s ease; }
+        #task-modal.hidden { opacity: 0; pointer-events: none; display: none; }
+        #task-modal.flex { opacity: 1; pointer-events: auto; display: flex; }
+
+        /* Calendar Grid */
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background-color: #e2e8f0; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+        .cal-header { background-color: #f8fafc; text-align: center; font-size: 10px; font-weight: bold; color: #64748b; padding: 8px 0; text-transform: uppercase; }
+        .cal-cell { background-color: white; min-height: 100px; padding: 4px; position: relative; }
+        .cal-cell.empty { background-color: #f1f5f9; }
+        .cal-day-num { font-size: 12px; font-weight: bold; color: #94a3b8; position: absolute; top: 4px; right: 6px; }
+        .cal-tasks { margin-top: 20px; display: flex; flex-direction: column; gap: 4px; }
+        .task-pill { font-size: 9px; font-weight: bold; background-color: #4f46e5; color: white; padding: 4px 6px; border-radius: 4px; line-height: 1.2; cursor: pointer; border-left: 3px solid #312e81; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden relative">
+
+    <div id="toast" class="fixed bottom-4 right-4 z-50 bg-slate-800 text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3">
+        <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+        <div>
+            <p class="font-bold text-sm" id="toast-title">Salvato</p>
+            <p class="text-xs text-slate-300" id="toast-msg">Operazione completata.</p>
+        </div>
+    </div>
+
+    <!-- Modale Assegnazione Task -->
+    <div id="task-modal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden transform transition-all">
+            <div class="bg-indigo-600 p-4 flex justify-between items-center text-white">
+                <h3 class="font-bold flex items-center gap-2"><i data-lucide="check-square" class="w-5 h-5"></i> Assegna Nuovo Adempimento</h3>
+                <button onclick="closeTaskModal()" class="hover:text-indigo-200"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Attività Richiesta (Check-list CNDCEC)</label>
+                    <textarea id="modal-task-name" class="w-full bg-slate-50 border border-slate-200 rounded p-2 text-sm text-slate-700 font-medium" rows="3" readonly></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Responsabile</label>
+                        <select id="modal-task-assignee" class="w-full bg-white border border-slate-300 rounded p-2 text-sm text-slate-800 focus:border-indigo-500 outline-none">
+                            <option value="Mario Rossi">Mario Rossi (CEO)</option>
+                            <option value="Luca Bianchi">Luca Bianchi (CFO)</option>
+                            <option value="Giulia Verdi">Giulia Verdi (COO)</option>
+                            <option value="Consulente Esterno">Consulente Esterno</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Data Scadenza</label>
+                        <input type="date" id="modal-task-date" class="w-full bg-white border border-slate-300 rounded p-2 text-sm text-slate-800 focus:border-indigo-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Note Operative</label>
+                    <input type="text" id="modal-task-notes" placeholder="Aggiungi dettagli sull'intervento richiesto..." class="w-full bg-white border border-slate-300 rounded p-2 text-sm text-slate-800 focus:border-indigo-500 outline-none">
+                </div>
+            </div>
+            <div class="bg-slate-50 p-4 border-t border-slate-200 flex justify-end gap-3">
+                <button onclick="closeTaskModal()" class="px-4 py-2 rounded text-sm font-bold text-slate-600 hover:bg-slate-200 transition">Annulla</button>
+                <button onclick="saveTask()" class="bg-indigo-600 text-white px-4 py-2 rounded text-sm font-bold shadow hover:bg-indigo-700 transition flex items-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i> Salva e Metti a Calendario
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Dark Theme -->
+    <aside class="w-64 bg-slate-900 flex flex-col z-20 shrink-0 shadow-xl border-r border-slate-800">
+        <div class="h-16 flex items-center px-6 border-b border-slate-800 bg-slate-950 gap-3">
+            <img src="logo_bianco.011b513a (4).png" alt="Logo Revilaw" class="max-h-8 w-auto object-contain">
+            <span class="font-bold text-lg text-white tracking-wide">Revilaw S.p.A.</span>
+        </div>
+        
+        <nav class="flex-1 py-6 flex flex-col gap-1 px-3 overflow-y-auto">
+            <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Monitoraggio Normativo</p>
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-item active flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm w-full text-left">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Analisi Diagramma Crisi
+            </button>
+            <button onclick="switchTab('cdg')" id="nav-cdg" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm w-full text-left">
+                <i data-lucide="line-chart" class="w-4 h-4"></i> Indicatori e Scostamenti
+            </button>
+            <button onclick="switchTab('ce')" id="nav-ce" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm w-full text-left">
+                <i data-lucide="book-open-check" class="w-4 h-4"></i> Bilancio Dettagliato
+            </button>
+            <button onclick="switchTab('cashflow')" id="nav-cashflow" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm w-full text-left">
+                <i data-lucide="arrow-right-left" class="w-4 h-4"></i> Budget di Tesoreria
+            </button>
+
+            <p class="px-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2 mt-6">Organizzazione e Processi</p>
+            <button onclick="switchTab('gov')" id="nav-gov" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm w-full text-left">
+                <i data-lucide="check-square" class="w-4 h-4"></i> Struttura e Governance
+            </button>
+            <button onclick="switchTab('calendar')" id="nav-calendar" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm w-full text-left">
+                <i data-lucide="calendar-days" class="w-4 h-4"></i> Calendario Adempimenti
+            </button>
+            <button onclick="switchTab('procedure')" id="nav-procedure" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm w-full text-left relative">
+                <i data-lucide="shield-alert" class="w-4 h-4"></i> Manuale Procedure
+            </button>
+        </nav>
+        
+        <div class="p-4 bg-slate-950 border-t border-slate-800">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-slate-800 flex items-center justify-center text-sky-400 font-bold border border-slate-700">AD</div>
+                <div class="text-xs">
+                    <p class="font-bold text-slate-200">Azienda Demo S.p.A.</p>
+                    <div class="flex items-center gap-1 mt-0.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <p class="text-[10px] text-slate-400">Dati Aggiornati</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-screen overflow-hidden">
+        
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 shadow-sm shrink-0">
+            <div class="flex items-center gap-3">
+                <h1 id="page-title" class="text-xl font-bold text-slate-800 tracking-tight">Analisi Accertamento Crisi</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                
+                <!-- FILTRO STANDARD: CE, CDG, DASHBOARD -->
+                <div id="filter-standard" class="hidden md:flex items-center gap-3 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 shadow-inner">
+                    <i data-lucide="calendar" class="w-4 h-4 text-indigo-500"></i>
+                    <select id="global-period" onchange="updatePeriodData()" class="select-period bg-transparent text-xs font-bold text-slate-700 outline-none cursor-pointer">
+                        <option value="1">Mensile (Gennaio)</option>
+                        <option value="3" selected>Trimestrale (Q1)</option>
+                        <option value="6">Semestrale (H1)</option>
+                        <option value="12">Annuale</option>
+                    </select>
+                    <div class="h-4 w-px bg-slate-300 mx-1"></div>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="compare-py" onchange="updatePeriodData()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                        <span class="text-[10px] font-bold text-slate-600 uppercase tracking-widest">vs Anno Prec.</span>
+                    </label>
+                </div>
+
+                <!-- FILTRO SPECIALE: BUDGET DI TESORERIA -->
+                <div id="filter-cashflow" class="hidden md:flex items-center gap-3 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 shadow-inner">
+                    <i data-lucide="calendar-clock" class="w-4 h-4 text-emerald-500"></i>
+                    <select id="cf-start-month" onchange="renderCashFlow()" class="select-period bg-transparent text-xs font-bold text-slate-700 outline-none cursor-pointer">
+                        <option value="0" selected>Inizio: Gennaio</option><option value="1">Inizio: Febbraio</option><option value="2">Inizio: Marzo</option>
+                        <option value="3">Inizio: Aprile</option><option value="4">Inizio: Maggio</option><option value="5">Inizio: Giugno</option>
+                        <option value="6">Inizio: Luglio</option><option value="7">Inizio: Agosto</option><option value="8">Inizio: Settembre</option>
+                        <option value="9">Inizio: Ottobre</option><option value="10">Inizio: Novembre</option><option value="11">Inizio: Dicembre</option>
+                    </select>
+                    <div class="h-4 w-px bg-slate-300 mx-1"></div>
+                    <select id="cf-duration" onchange="renderCashFlow()" class="select-period bg-transparent text-xs font-bold text-slate-700 outline-none cursor-pointer">
+                        <option value="3">Durata: 3 Mesi</option>
+                        <option value="6" selected>Durata: 6 Mesi</option>
+                        <option value="12">Durata: 12 Mesi</option>
+                    </select>
+                    <div class="h-4 w-px bg-slate-300 mx-1"></div>
+                    <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="cf-compare-py" onchange="renderCashFlow()" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                        <span class="text-[10px] font-bold text-slate-600 uppercase tracking-widest">vs Anno Prec.</span>
+                    </label>
+                </div>
+                
+                <div class="flex items-center gap-2 bg-indigo-50 px-3 py-1.5 rounded-full border border-indigo-100">
+                    <i data-lucide="cpu" class="w-3 h-3 text-indigo-600"></i>
+                    <span class="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">Motore Analitico Attivo</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+            
+            <!-- ========================================== -->
+            <!-- VIEW 1: DASHBOARD & DIAGRAMMA CRISI        -->
+            <!-- ========================================== -->
+            <div id="view-dashboard" class="section-view active max-w-6xl mx-auto">
+                
+                <div class="glass-panel p-6 mb-8 bg-slate-50 border-slate-300">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 border-b border-slate-200 pb-4">
+                        <div>
+                            <h2 class="text-xl font-black text-slate-800 uppercase tracking-tight">Quadro degli indicatori nell'accertamento dello stato di crisi</h2>
+                            <p class="text-xs font-semibold text-slate-500 mt-1">Diagramma di flusso ex Art. 13 e 24, D.Lgs. 14/2019 (Codice della Crisi)</p>
+                        </div>
+                        <button onclick="runDiagramAI()" class="mt-4 md:mt-0 bg-indigo-600 text-white px-6 py-2.5 rounded-lg font-bold shadow-md hover:bg-indigo-700 transition flex items-center gap-2">
+                            <i data-lucide="play-circle" class="w-4 h-4"></i> Avvia Analisi Diagnostica
+                        </button>
+                    </div>
+
+                    <!-- Input simulati per alterare il diagramma -->
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase mb-1">Patrimonio Netto</p>
+                            <select id="sim-pn" class="w-full text-xs font-bold border border-slate-300 rounded p-1.5 outline-none focus:border-indigo-500"><option value="pos">Positivo</option><option value="neg">Negativo</option></select>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase mb-1">DSCR (a 6 Mesi)</p>
+                            <select id="sim-dscr" class="w-full text-xs font-bold border border-slate-300 rounded p-1.5 outline-none focus:border-indigo-500"><option value=">1">&gt; 1 (Adeguato)</option><option value="<1">&lt; 1 (Inadeguato)</option><option value="na">Non Disponibile</option></select>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-500 uppercase mb-1">Soglie Settoriali</p>
+                            <select id="sim-soglie" class="w-full text-xs font-bold border border-slate-300 rounded p-1.5 outline-none focus:border-indigo-500"><option value="non">Non Superate</option><option value="sup">Superate Tutte</option></select>
+                        </div>
+                        <div class="flex flex-col justify-center">
+                            <p class="text-[10px] font-bold text-slate-500 uppercase mb-1" title="Ritardi pagamenti reiterati e significativi (Art. 24)">Ritardi Art. 24</p>
+                            <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" id="sim-ritardi" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                <label for="sim-ritardi" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-300 cursor-pointer"></label>
+                                <span class="toggle-dot absolute block"></span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col justify-center">
+                            <p class="text-[10px] font-bold text-slate-500 uppercase mb-1" title="Assenza prospettive continuità aziendale">Assenza Continuità</p>
+                            <div class="relative inline-block w-10 mr-2 align-middle select-none transition duration-200 ease-in">
+                                <input type="checkbox" id="sim-continuita" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                <label for="sim-continuita" class="toggle-label block overflow-hidden h-5 rounded-full bg-slate-300 cursor-pointer"></label>
+                                <span class="toggle-dot absolute block"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-slate-400 mb-6 italic text-center">* Nota Normativa: l'indicatore DSCR è valutato in ottica forward-looking (proiezione a 6 mesi) come richiesto dall'art. 13 CCII, a prescindere dal periodo di consuntivo analizzato.</p>
+
+                    <!-- DIAGRAMMA DI FLUSSO (SVG + HTML ABSOLUTE) -->
+                    <div class="relative w-full overflow-x-auto bg-white border border-slate-200 rounded-xl p-4 shadow-inner" style="min-height: 520px;">
+                        <div style="width: 900px; height: 480px; position: relative; margin: 0 auto;">
+                            
+                            <!-- Titoli Colonne -->
+                            <div class="absolute top-0 left-0 w-[600px] text-center font-black text-sm text-slate-700">Sistema degli indici di cui alla delega Art. 13, c. 2<br>(Parte 1)</div>
+                            <div class="absolute top-0 left-[640px] w-[260px] text-center font-black text-sm text-slate-700">Altri indicatori dello<br>stato di crisi (Parte 2)</div>
+                            
+                            <!-- Linea tratteggiata separatrice -->
+                            <svg class="absolute top-0 left-0 w-full h-full pointer-events-none z-0">
+                                <line x1="620" y1="0" x2="620" y2="480" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6,6" />
+                            </svg>
+
+                            <!-- SVG per Frecce -->
+                            <svg class="absolute top-0 left-0 w-full h-full pointer-events-none z-0">
+                                <defs>
+                                    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#cbd5e1"/></marker>
+                                    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/></marker>
+                                    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/></marker>
+                                    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#10b981"/></marker>
+                                </defs>
+                                
+                                <!-- Paths Diagramma Esatto -->
+                                <path id="path-pn-red" d="M 200 100 H 480 V 205" class="svg-line line-dimmed" marker-end="url(#arrow-gray)" />
+                                <path id="path-pn-dscr" d="M 125 150 V 195" class="svg-line line-dimmed" marker-end="url(#arrow-gray)" />
+                                
+                                <path id="path-dscr-red" d="M 200 250 H 395" class="svg-line line-dimmed" marker-end="url(#arrow-gray)" />
+                                <path id="path-dscr-green" d="M 50 250 H 20 V 420 H 395" class="svg-line line-dimmed" marker-end="url(#arrow-gray)" />
+                                <path id="path-dscr-soglie" d="M 125 300 V 355" class="svg-line line-dimmed" marker-end="url(#arrow-gray)" />
+                                
+                                <path id="path-soglie-red" d="M 200 410 H 480 V 295" class="svg-line line-dimmed" marker-end="url(#arrow-gray)" />
+                                <path id="path-soglie-green" d="M 125 460 V 480 H 480 V 465" class="svg-line line-dimmed" marker-end="url(#arrow-gray)" />
+                                
+                                <path id="path-ritardi-red" d="M 680 120 H 600 V 250 H 565" class="svg-line line-dimmed" marker-end="url(#arrow-gray)" />
+                                <path id="path-cont-red" d="M 680 340 H 600 V 250 H 565" class="svg-line line-dimmed" marker-end="url(#arrow-gray)" />
+                            </svg>
+
+                            <!-- Nodi HTML -->
+                            <div id="node-pn" class="flow-node flow-diamond node-dimmed" style="left: 50px; top: 50px; width: 150px; height: 100px;"><span class="text-xs">Patrimonio<br>netto?</span></div>
+                            <div id="node-dscr" class="flow-node flow-diamond node-dimmed" style="left: 50px; top: 200px; width: 150px; height: 100px;"><span class="text-sm">DSCR?</span></div>
+                            <div id="node-soglie" class="flow-node flow-diamond node-dimmed" style="left: 50px; top: 360px; width: 150px; height: 100px;"><span class="text-[10px] px-4">Soglie<br>indici<br>settoriali?</span></div>
+
+                            <div id="node-red" class="flow-node flow-rect node-dimmed bg-rose-600 text-white" style="left: 400px; top: 210px; width: 160px; height: 80px;"><span class="text-xs">Ragionevole<br>Presunzione<br>stato di crisi</span></div>
+                            <div id="node-green" class="flow-node flow-rect node-dimmed bg-emerald-600 text-white" style="left: 400px; top: 380px; width: 160px; height: 80px;"><span class="text-[11px]">Assenza<br>ragionevole presunzione<br>stato di crisi</span></div>
+
+                            <div id="node-ritardi" class="flow-node flow-diamond node-dimmed" style="left: 680px; top: 60px; width: 180px; height: 120px;"><span class="text-[9px] px-6">Ritardi nei<br>pagamenti<br>reiterati e<br>significativi<br>(art. 13, c.1, art. 24)?</span></div>
+                            <div id="node-cont" class="flow-node flow-diamond node-dimmed" style="left: 680px; top: 280px; width: 180px; height: 120px;"><span class="text-[9px] px-4">Assenza delle<br>prospettive di<br>continuità per<br>l'esercizio in corso<br>(art. 13, c. 1)?</span></div>
+
+                            <!-- Labels Frecce -->
+                            <div id="lbl-pn-neg" class="flow-label label-dimmed" style="left: 250px; top: 80px;">Negativo</div>
+                            <div id="lbl-pn-pos" class="flow-label label-dimmed" style="left: 135px; top: 160px;">Positivo</div>
+                            <div id="lbl-dscr-lt1" class="flow-label label-dimmed" style="left: 260px; top: 230px;">&lt; 1</div>
+                            <div id="lbl-dscr-gt1" class="flow-label label-dimmed" style="left: -10px; top: 300px;">&gt; 1</div>
+                            <div id="lbl-dscr-na" class="flow-label label-dimmed text-center" style="left: 135px; top: 310px;">Inattendibile o<br>non disponibile</div>
+                            <div id="lbl-soglie-sup" class="flow-label label-dimmed text-center" style="left: 230px; top: 390px;">Superamento<br>di tutte le<br>soglie</div>
+                            <div id="lbl-soglie-non" class="flow-label label-dimmed" style="left: 140px; top: 465px;">Non superamento di tutte le soglie</div>
+                            <div id="lbl-ritardi-si" class="flow-label label-dimmed" style="left: 620px; top: 100px;">Si</div>
+                            <div id="lbl-cont-si" class="flow-label label-dimmed" style="left: 620px; top: 320px;">Si</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Alert di Esito -->
+                    <div id="esito-analisi" class="hidden mt-6 p-4 rounded-xl border flex items-start gap-4">
+                        <div id="esito-icon" class="p-2 rounded-lg text-white"></div>
+                        <div>
+                            <h4 id="esito-titolo" class="font-black text-sm uppercase tracking-wide"></h4>
+                            <p id="esito-testo" class="text-xs font-semibold mt-1"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DETTAGLIO SOGLIE DI ALLERTA RITARDI ART. 24 -->
+                <div class="glass-panel p-6 mb-8">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4 uppercase tracking-wider border-b pb-2 flex items-center gap-2">
+                        <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-500"></i> Dettaglio Soglie di Allerta Ritardi (Linee Guida CNDCEC / Art. 24 e 25-novies CCII)
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-[10px] uppercase font-bold text-slate-500 border-b border-slate-200">
+                                    <th class="p-3 w-1/4">Tipologia Debito</th>
+                                    <th class="p-3 w-1/2">Soglia di Rilevanza (Ritardo e Importo)</th>
+                                    <th class="p-3 text-center w-1/4">Status Aziendale</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="border-b border-slate-100 hover:bg-slate-50">
+                                    <td class="p-3 font-bold text-slate-700">Retribuzioni Dipendenti</td>
+                                    <td class="p-3 text-xs text-slate-600">Ritardo > 30 giorni per oltre la metà dell'ammontare complessivo mensile.</td>
+                                    <td class="p-3 text-center"><span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-bold uppercase">Regolare</span></td>
+                                </tr>
+                                <tr class="border-b border-slate-100 hover:bg-slate-50">
+                                    <td class="p-3 font-bold text-slate-700">Fornitori Commerciali</td>
+                                    <td class="p-3 text-xs text-slate-600">Ritardo > 90 giorni per un ammontare superiore a quello dei debiti non scaduti.</td>
+                                    <td class="p-3 text-center"><span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-bold uppercase">Regolare</span></td>
+                                </tr>
+                                <tr class="border-b border-slate-100 hover:bg-slate-50">
+                                    <td class="p-3 font-bold text-slate-700">Banche e Intermediari Fin.</td>
+                                    <td class="p-3 text-xs text-slate-600">Ritardo > 90 giorni o superamento limiti affidamento (rilevante se > 5% del debito tot).</td>
+                                    <td class="p-3 text-center"><span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-bold uppercase">Regolare</span></td>
+                                </tr>
+                                <tr class="border-b border-slate-100 hover:bg-slate-50">
+                                    <td class="p-3 font-bold text-slate-700">INPS / INAIL</td>
+                                    <td class="p-3 text-xs text-slate-600">Ritardo > 90 giorni per importo > 30% contributi anno precedente e importo > 15.000€.</td>
+                                    <td class="p-3 text-center"><span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-bold uppercase">Regolare</span></td>
+                                </tr>
+                                <tr class="hover:bg-slate-50">
+                                    <td class="p-3 font-bold text-slate-700">Agenzia delle Entrate (IVA)</td>
+                                    <td class="p-3 text-xs text-slate-600">Debito > 30% volume d'affari o > 100.000€ (con ritardo > 90 giorni).</td>
+                                    <td class="p-3 text-center"><span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-bold uppercase">Regolare</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- VIEW 2: INDICATORI E SCOSTAMENTI (CDG)     -->
+            <!-- ========================================== -->
+            <div id="view-cdg" class="section-view max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+                    <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="line-chart" class="w-5 h-5 text-indigo-600"></i> Analisi Diagnostica & Benchmark
+                    </h3>
+                    <div class="flex items-center gap-3 bg-white p-2.5 rounded-lg border border-slate-200 shadow-sm mt-3 md:mt-0">
+                        <i data-lucide="globe" class="w-4 h-4 text-slate-400"></i>
+                        <label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Confronto con Settore:</label>
+                        <select id="sector-select" onchange="loadBenchmarks()" class="bg-slate-50 border border-slate-200 rounded p-1.5 text-sm font-bold text-slate-800 focus:outline-none cursor-pointer">
+                            <option value="manifattura">Industria Manifatturiera (Ateco 28)</option>
+                            <option value="servizi">Servizi IT / Consulenza (Ateco 62)</option>
+                            <option value="commercio">Commercio al Dettaglio (Ateco 47)</option>
+                        </select>
+                        <span id="api-loading" class="hidden text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded font-bold uppercase ml-2 animate-pulse">API Load...</span>
+                    </div>
+                </div>
+
+                <!-- KPI Box Superiori -->
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6" id="cdg-kpi-container">
+                    <div class="glass-panel p-4 text-center border-t-4 border-indigo-500">
+                        <p class="text-[10px] text-slate-500 uppercase font-bold mb-1" title="EBIT / Attivo Totale">ROI (Azienda)</p>
+                        <p class="text-2xl font-bold text-slate-800" id="kpi-roi">11.6%</p>
+                    </div>
+                    <div class="glass-panel p-4 text-center border-t-4 border-indigo-500">
+                        <p class="text-[10px] text-slate-500 uppercase font-bold mb-1" title="Utile / Patrimonio Netto">ROE (Azienda)</p>
+                        <p class="text-2xl font-bold text-slate-800" id="kpi-roe">16.8%</p>
+                    </div>
+                    <div class="glass-panel p-4 text-center border-t-4 border-emerald-500">
+                        <p class="text-[10px] text-slate-500 uppercase font-bold mb-1" title="Attivo Circolante / Passivo Breve">Indice Liquidità</p>
+                        <p class="text-2xl font-bold text-slate-800" id="kpi-liq">2.03</p>
+                    </div>
+                    <div class="glass-panel p-4 text-center border-t-4 border-amber-500">
+                        <p class="text-[10px] text-slate-500 uppercase font-bold mb-1" title="Totale Debiti / Patrimonio Netto">Leva Finanziaria</p>
+                        <p class="text-2xl font-bold text-slate-800" id="kpi-lev">1.24</p>
+                    </div>
+                    <div class="glass-panel p-4 text-center border-t-4 border-blue-500">
+                        <p class="text-[10px] text-slate-500 uppercase font-bold mb-1" title="(Rimanenze / Costi Acquisto) * 365">Turnover Magazz.</p>
+                        <p class="text-2xl font-bold text-slate-800" id="kpi-mag">219 <span class="text-sm font-normal text-slate-500">gg</span></p>
+                    </div>
+                </div>
+
+                <!-- Tabella Analisi Scostamenti Benchmark -->
+                <div class="glass-panel overflow-hidden mb-8">
+                    <div class="bg-slate-800 text-white p-4 border-b border-slate-700">
+                        <h2 class="text-sm font-bold flex items-center gap-2 uppercase tracking-wider">
+                            <i data-lucide="git-compare" class="w-4 h-4 text-sky-400"></i> Dettaglio Scostamenti vs Benchmark di Mercato
+                        </h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-[10px] text-slate-500 uppercase font-bold tracking-wider border-b border-slate-200">
+                                    <th class="p-4 w-1/4">Indicatore di Performance</th>
+                                    <th class="p-4 text-center">Valore Azienda</th>
+                                    <th class="p-4 text-center text-indigo-700">Media Settore</th>
+                                    <th class="p-4 text-center">Δ Assoluto</th>
+                                    <th class="p-4 text-center">Δ % Relativo</th>
+                                    <th class="p-4 text-center">Valutazione Sintetica</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bench-table-body" class="text-slate-700 divide-y divide-slate-100">
+                                <!-- Generato via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Sezione Inferiore: Scostamenti Budget e Margin Analitica -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="glass-panel overflow-hidden flex flex-col">
+                        <div class="bg-slate-100 text-slate-800 p-4 border-b border-slate-200">
+                            <h2 class="text-sm font-bold flex items-center gap-2 uppercase tracking-wider">
+                                <i data-lucide="target" class="w-4 h-4 text-rose-500"></i> Reporting Budget vs Consuntivo
+                            </h2>
+                        </div>
+                        <div class="p-0 overflow-x-auto flex-grow">
+                            <table class="w-full text-left text-sm">
+                                <thead>
+                                    <tr class="bg-white text-[10px] text-slate-400 uppercase font-bold tracking-wider border-b border-slate-100" id="cdg-table-head">
+                                        <!-- Generato via JS -->
+                                    </tr>
+                                </thead>
+                                <tbody id="cdg-table-body">
+                                    <!-- Generato via JS per calcoli periodo e py -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel p-5">
+                        <h2 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2 border-b pb-2 uppercase tracking-wider">
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-500"></i> Contabilità Analitica (Margine per Linea)
+                        </h2>
+                        <div class="relative h-56"><canvas id="marginChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- AGING CREDITI E DEBITI -->
+                <div class="glass-panel p-6 mb-8">
+                    <h2 class="text-sm font-bold text-slate-800 mb-6 flex items-center gap-2 uppercase tracking-wider border-b pb-2">
+                        <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i> Aging Crediti e Debiti (Scadenzario)
+                    </h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <!-- Crediti -->
+                        <div>
+                            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Scadenzario Crediti Commerciali</h3>
+                            <table class="w-full text-left text-sm border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 border-b border-slate-200"><th class="p-2">Fascia</th><th class="p-2 text-right">Importo (€)</th><th class="p-2 text-right">%</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-slate-700">A Scadere</td><td class="p-2 text-right font-semibold">450.000</td><td class="p-2 text-right text-xs">71%</td></tr>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-amber-600">Scaduti 0-30 gg</td><td class="p-2 text-right font-semibold">120.000</td><td class="p-2 text-right text-xs">19%</td></tr>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-orange-600">Scaduti 31-60 gg</td><td class="p-2 text-right font-semibold">45.000</td><td class="p-2 text-right text-xs">7%</td></tr>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-rose-600">Scaduti 61-90 gg</td><td class="p-2 text-right font-semibold">15.000</td><td class="p-2 text-right text-xs">2%</td></tr>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-rose-800 font-bold">Scaduti Oltre 90 gg</td><td class="p-2 text-right font-bold">5.000</td><td class="p-2 text-right text-xs">1%</td></tr>
+                                    <tr class="bg-slate-100"><td class="p-2 font-black text-slate-800">Totale Crediti</td><td class="p-2 text-right font-black">635.000</td><td class="p-2 text-right text-xs font-bold">100%</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- Debiti -->
+                        <div>
+                            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Scadenzario Debiti v/Fornitori</h3>
+                            <table class="w-full text-left text-sm border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-[10px] uppercase font-bold text-slate-500 border-b border-slate-200"><th class="p-2">Fascia</th><th class="p-2 text-right">Importo (€)</th><th class="p-2 text-right">%</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-slate-700">A Scadere</td><td class="p-2 text-right font-semibold">320.000</td><td class="p-2 text-right text-xs">84%</td></tr>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-amber-600">Scaduti 0-30 gg</td><td class="p-2 text-right font-semibold">50.000</td><td class="p-2 text-right text-xs">13%</td></tr>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-orange-600">Scaduti 31-60 gg</td><td class="p-2 text-right font-semibold">10.000</td><td class="p-2 text-right text-xs">3%</td></tr>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-rose-600">Scaduti 61-90 gg</td><td class="p-2 text-right font-semibold">0</td><td class="p-2 text-right text-xs">0%</td></tr>
+                                    <tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-rose-800 font-bold">Scaduti Oltre 90 gg</td><td class="p-2 text-right font-bold">0</td><td class="p-2 text-right text-xs">0%</td></tr>
+                                    <tr class="bg-slate-100"><td class="p-2 font-black text-slate-800">Totale Debiti Commerciali</td><td class="p-2 text-right font-black">380.000</td><td class="p-2 text-right text-xs font-bold">100%</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- VIEW 3: CE, SP (BILANCIO PROFONDO)         -->
+            <!-- ========================================== -->
+            <div id="view-ce" class="section-view max-w-6xl mx-auto">
+                <div class="glass-panel overflow-hidden mb-8">
+                    <div class="bg-slate-800 text-white p-5 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-base font-bold uppercase tracking-wider">Conto Economico Riclassificato (A Valore Aggiunto)</h2>
+                            <p class="text-[10px] text-slate-300 mt-1 uppercase tracking-widest">Clicca sulle righe con la freccia per scendere al dettaglio contabile</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse" id="table-ce">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-bold tracking-wider" id="ce-header-row">
+                                    <!-- Populated by JS -->
+                                </tr>
+                            </thead>
+                            <tbody id="ce-body" class="text-sm text-slate-700 divide-y divide-slate-100">
+                                <!-- Generato dinamicamente via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass-panel overflow-hidden">
+                        <div class="bg-indigo-600 text-white p-3 border-b border-indigo-700">
+                            <h2 class="text-xs font-bold text-center uppercase tracking-widest">Impieghi (Attivo Patrimoniale)</h2>
+                        </div>
+                        <table class="w-full text-left text-sm" id="table-attivo"></table>
+                    </div>
+                    <div class="glass-panel overflow-hidden">
+                        <div class="bg-slate-800 text-white p-3 border-b border-slate-900">
+                            <h2 class="text-xs font-bold text-center uppercase tracking-widest">Fonti (Passivo e Patrimonio Netto)</h2>
+                        </div>
+                        <table class="w-full text-left text-sm" id="table-passivo"></table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- VIEW 4: FLUSSI DI CASSA E DSCR             -->
+            <!-- ========================================== -->
+            <div id="view-cashflow" class="section-view max-w-7xl mx-auto">
+                <div class="glass-panel p-6 mb-8"><h2 class="text-sm font-bold text-slate-800 mb-6 flex items-center gap-2 uppercase tracking-wider border-b pb-2"><i data-lucide="trending-up" class="w-4 h-4 text-indigo-600"></i> Andamento Liquidità Cumulata (Prossimi Mesi)</h2><div class="relative h-72 w-full"><canvas id="cashFlowPrevisionaleChart"></canvas></div></div>
+                
+                <div class="glass-panel overflow-hidden shadow-sm mb-8">
+                    <div class="bg-slate-800 text-white p-4">
+                        <h2 class="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
+                            <i data-lucide="table" class="w-4 h-4 text-sky-400"></i> Budget di Tesoreria Analitico (con dettaglio nominativi)
+                        </h2>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm" id="table-cashflow">
+                            <thead><tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500 tracking-wider" id="cf-header"></tr></thead>
+                            <tbody id="cf-body" class="text-slate-700 divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- RENDICONTO FINANZIARIO E CALCOLO DSCR -->
+                <div class="glass-panel p-6 mb-8 shadow-sm">
+                    <h2 class="text-sm font-bold text-slate-800 mb-6 flex items-center gap-2 uppercase tracking-wider border-b pb-2">
+                        <i data-lucide="calculator" class="w-4 h-4 text-indigo-600"></i> Rendiconto Finanziario (Metodo Indiretto OIC 10) e Calcolo DSCR
+                    </h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Rendiconto Finanziario Semplificato</h3>
+                            <table class="w-full text-left text-sm border-collapse">
+                                <tbody id="rendiconto-body">
+                                    <!-- Popolato da JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex flex-col justify-center">
+                            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">Calcolo DSCR (Debt Service Coverage Ratio)</h3>
+                            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-inner text-center">
+                                <div class="flex justify-center items-center gap-4 text-sm font-bold text-slate-700 mb-6 mt-2">
+                                    <div class="text-right">
+                                        <span class="block border-b-2 border-slate-800 pb-1 mb-1 text-emerald-700" title="Free Cash Flow to Firm (FCFO)">Flusso Cassa Operativo al servizio del Debito<br><span class="text-[10px] text-slate-500 font-normal uppercase">(Flusso Operativo A - Tasse - Investimenti Mantenimento)</span></span>
+                                        <span class="text-rose-700 uppercase" title="Debt Service">Servizio del Debito (Oneri Fin. + Quote Capitale)</span>
+                                    </div>
+                                    <span class="text-2xl">=</span>
+                                    <div class="bg-emerald-100 text-emerald-800 px-5 py-3 rounded-xl text-3xl font-black border-2 border-emerald-300 shadow-sm">
+                                        1.45
+                                    </div>
+                                </div>
+                                <div class="text-xs text-slate-600 text-left bg-white p-4 rounded-lg border border-slate-100">
+                                    <p class="mb-2"><strong>Dati di simulazione a 6 mesi:</strong></p>
+                                    <p>Numeratore (Cash Flow Disponibile): <strong>€ 261.000</strong></p>
+                                    <p>Denominatore (Uscite per debiti finanziari): <strong>€ 180.000</strong></p>
+                                    <hr class="my-2 border-slate-100">
+                                    <p class="text-emerald-700 font-bold"><i data-lucide="check-circle" class="w-3 h-3 inline"></i> Il DSCR > 1 certifica la sostenibilità del debito e l'assenza di crisi prospettica.</p>
+                                    <p class="text-[9px] text-slate-400 mt-2 italic">* Nota: il DSCR viene sempre calcolato in ottica forward-looking sui 6 mesi successivi, come richiesto dall'art. 13 CCII, a prescindere dal periodo consuntivo selezionato nel filtro globale.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- VIEW 5: STRATEGIA E GOVERNANCE CON CHECKLIST-->
+            <!-- ========================================== -->
+            <div id="view-gov" class="section-view max-w-7xl mx-auto">
+                <!-- RIGA 1: Checklist Rapida e Archivio -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <!-- Checklist Qualitativa -->
+                    <div class="glass-panel p-6 flex flex-col">
+                        <h3 class="text-sm font-bold text-slate-800 mb-6 flex items-center gap-2 uppercase tracking-wider border-b pb-2">
+                            <i data-lucide="check-square" class="w-4 h-4 text-indigo-600"></i> Requisiti Qualitativi Minimi
+                        </h3>
+                        <p class="text-xs text-slate-500 mb-4 leading-relaxed">Verifica formale dell'esistenza degli assetti (Codice della Crisi).</p>
+                        
+                        <div class="space-y-3 mb-8">
+                            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                                <input type="checkbox" checked class="gov-checkbox mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" onchange="updateGovScore()">
+                                <div><p class="font-bold text-slate-800 text-sm">Organigramma e Funzioni</p><p class="text-[10px] text-slate-500 mt-0.5">Mappatura ruoli e responsabilità definita formalmente.</p></div>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                                <input type="checkbox" checked class="gov-checkbox mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" onchange="updateGovScore()">
+                                <div><p class="font-bold text-slate-800 text-sm">Pianificazione (Business Plan & Budget)</p><p class="text-[10px] text-slate-500 mt-0.5">Budget annuale di tesoreria e piano industriale approvati.</p></div>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+                                <input type="checkbox" class="gov-checkbox mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500" onchange="updateGovScore()">
+                                <div><p class="font-bold text-slate-800 text-sm">Procedure e Deleghe Formalizzate</p><p class="text-[10px] text-slate-500 mt-0.5">Sistema di procure, manuali e regolamenti approvativi interni.</p></div>
+                            </label>
+                        </div>
+                        
+                        <div class="mt-auto pt-4 border-t border-slate-100">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Indice di Adeguatezza Organizzativa</span>
+                                <span id="gov-score-label" class="text-sm font-black text-amber-600">66%</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                                <div id="gov-progress-bar" class="bg-amber-500 h-2 rounded-full transition-all duration-500" style="width: 66%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Archivio Documentale -->
+                    <div class="glass-panel p-6 flex flex-col">
+                        <div class="flex justify-between items-center mb-4 border-b pb-2">
+                            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 uppercase tracking-wider"><i data-lucide="folder-open" class="w-4 h-4 text-emerald-600"></i> Archivio Documentale Ufficiale</h3>
+                            <button class="bg-emerald-50 text-emerald-700 hover:bg-emerald-100 px-3 py-1.5 rounded text-[10px] font-bold uppercase transition flex items-center gap-1 border border-emerald-200"><i data-lucide="upload" class="w-3 h-3"></i> Carica</button>
+                        </div>
+                        <div class="flex-grow overflow-y-auto pr-2 space-y-2 custom-scrollbar max-h-[300px]">
+                            <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg"><div class="flex items-center gap-3"><div class="bg-red-100 text-red-600 p-2 rounded"><i data-lucide="file-text" class="w-4 h-4"></i></div><div><p class="text-sm font-bold text-slate-800">Piano_Industriale_2024_2026.pdf</p><p class="text-[10px] text-slate-500">Approvato CdA il 10/05/2024</p></div></div><button class="text-slate-400 hover:text-indigo-600"><i data-lucide="download" class="w-4 h-4"></i></button></div>
+                            <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-lg"><div class="flex items-center gap-3"><div class="bg-blue-100 text-blue-600 p-2 rounded"><i data-lucide="file-text" class="w-4 h-4"></i></div><div><p class="text-sm font-bold text-slate-800">Verbale_Deleghe_e_Procure.pdf</p><p class="text-[10px] text-slate-500">Notaio Rogante il 15/01/2024</p></div></div><button class="text-slate-400 hover:text-indigo-600"><i data-lucide="download" class="w-4 h-4"></i></button></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGA 2: CHECKLIST CNDCEC CON TABS -->
+                <div class="glass-panel overflow-hidden mb-6">
+                    <div class="bg-slate-800 text-white p-5">
+                        <h2 class="text-base font-bold uppercase tracking-wider flex items-center gap-2"><i data-lucide="check-square" class="w-5 h-5 text-sky-400"></i> Check-List Operative CNDCEC</h2>
+                        <p class="text-[10px] text-slate-300 mt-1 uppercase tracking-widest">Valutazione degli Adeguati Assetti (Estratto documento 25 Luglio 2023)</p>
+                    </div>
+                    <div class="flex border-b border-slate-200 bg-slate-50 px-4 overflow-x-auto">
+                        <button onclick="switchChkTab('org')" id="tab-chk-org" class="chk-tab active px-4 py-3 text-xs uppercase tracking-widest font-semibold hover:text-indigo-600 whitespace-nowrap">Assetti Organizzativi</button>
+                        <button onclick="switchChkTab('amm')" id="tab-chk-amm" class="chk-tab px-4 py-3 text-xs uppercase tracking-widest font-semibold hover:text-indigo-600 whitespace-nowrap">Assetti Amministrativi</button>
+                        <button onclick="switchChkTab('con')" id="tab-chk-con" class="chk-tab px-4 py-3 text-xs uppercase tracking-widest font-semibold hover:text-indigo-600 whitespace-nowrap">Assetti Contabili</button>
+                    </div>
+                    <div class="p-6 max-h-[500px] overflow-y-auto custom-scrollbar">
+                        <div id="view-chk-org" class="chk-view active space-y-2"></div>
+                        <div id="view-chk-amm" class="chk-view space-y-2"></div>
+                        <div id="view-chk-con" class="chk-view space-y-2"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="glass-panel p-6 flex flex-col mb-6">
+                    <div class="flex justify-between items-center mb-6 border-b pb-2">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 uppercase tracking-wider"><i data-lucide="git-merge" class="w-4 h-4 text-indigo-600"></i> Editor Organigramma Strutturale</h3>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 mb-4">
+                        <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">Aggiungi Nuova Posizione</p>
+                        <div class="flex flex-wrap gap-2 items-end">
+                            <div class="flex-1 min-w-[120px]"><input type="text" id="org-name" placeholder="Nome Cognome" class="w-full text-xs border border-slate-300 rounded p-2 outline-none focus:border-indigo-500 transition"></div>
+                            <div class="flex-1 min-w-[120px]"><input type="text" id="org-role" placeholder="Ruolo / Funzione" class="w-full text-xs border border-slate-300 rounded p-2 outline-none focus:border-indigo-500 transition"></div>
+                            <div class="flex-1 min-w-[150px]"><select id="org-parent" class="w-full text-xs border border-slate-300 rounded p-2 outline-none focus:border-indigo-500 bg-white cursor-pointer"></select></div>
+                            <button onclick="addOrgNode()" class="bg-indigo-600 text-white px-4 py-2 rounded text-xs font-bold hover:bg-indigo-700 transition flex items-center gap-1 shadow-sm"><i data-lucide="plus" class="w-3 h-3"></i> Inserisci</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto pb-4 pt-2 flex justify-center w-full flex-grow custom-scrollbar min-h-[350px] bg-slate-50/50 rounded-xl border border-slate-100">
+                        <div class="org-tree" id="org-chart-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- VIEW: CALENDARIO ADEMPIMENTI E TASKS       -->
+            <!-- ========================================== -->
+            <div id="view-calendar" class="section-view max-w-6xl mx-auto">
+                <div class="glass-panel p-6">
+                    <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
+                        <div>
+                            <h2 class="text-xl font-black text-slate-800 uppercase tracking-tight">Calendario Adempimenti e Task</h2>
+                            <p class="text-xs font-semibold text-slate-500 mt-1">Scadenziario delle attività di rimedio generate dalle Check-list CNDCEC</p>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <button onclick="changeMonth(-1)" class="p-2 bg-slate-100 rounded hover:bg-slate-200"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                            <h3 class="text-sm font-bold w-32 text-center uppercase tracking-widest" id="cal-month-title"></h3>
+                            <button onclick="changeMonth(1)" class="p-2 bg-slate-100 rounded hover:bg-slate-200"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <div class="cal-grid" id="calendar-grid"></div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- VIEW 6: MANUALE PROCEDURE                  -->
+            <!-- ========================================== -->
+            <div id="view-procedure" class="section-view max-w-7xl mx-auto">
+                <div class="flex flex-col lg:flex-row gap-6 h-auto min-h-[650px]">
+                    <div class="w-full lg:w-64 shrink-0 glass-panel p-4 flex flex-col gap-2 bg-white h-fit sticky top-0">
+                        <div class="flex justify-between items-center mb-3 px-2">
+                            <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Aree di Processo</h3>
+                            <button onclick="toggleEditProcedure()" id="btn-edit-proc" class="text-[10px] bg-indigo-50 text-indigo-700 px-2.5 py-1.5 rounded font-bold hover:bg-indigo-100 transition flex items-center gap-1 border border-indigo-200">
+                                <i data-lucide="edit-3" class="w-3 h-3"></i> <span id="text-edit-proc">Modifica</span>
+                            </button>
+                        </div>
+                        <button onclick="switchProcTab('vendite')" id="proc-vendite" class="proc-item active flex items-center justify-between p-3 rounded-lg text-sm w-full text-left"><div class="flex items-center gap-3 font-medium"><i data-lucide="shopping-cart" class="w-4 h-4 text-emerald-500"></i> Ciclo Vendite e Incassi</div></button>
+                        <button onclick="switchProcTab('acquisti')" id="proc-acquisti" class="proc-item flex items-center justify-between p-3 rounded-lg text-sm w-full text-left"><div class="flex items-center gap-3 font-medium"><i data-lucide="shopping-bag" class="w-4 h-4 text-rose-500"></i> Ciclo Acquisti e Pagamenti</div></button>
+                        <button onclick="switchProcTab('hr')" id="proc-hr" class="proc-item flex items-center justify-between p-3 rounded-lg text-sm w-full text-left"><div class="flex items-center gap-3 font-medium"><i data-lucide="users" class="w-4 h-4 text-blue-500"></i> Gestione Personale</div></button>
+                        <button onclick="switchProcTab('magazzino')" id="proc-magazzino" class="proc-item flex items-center justify-between p-3 rounded-lg text-sm w-full text-left"><div class="flex items-center gap-3 font-medium"><i data-lucide="package" class="w-4 h-4 text-amber-500"></i> Logistica e Magazzino</div></button>
+                        <button onclick="switchProcTab('tesoreria')" id="proc-tesoreria" class="proc-item flex items-center justify-between p-3 rounded-lg text-sm w-full text-left"><div class="flex items-center gap-3 font-medium"><i data-lucide="landmark" class="w-4 h-4 text-indigo-500"></i> Finanza e Tesoreria</div></button>
+                    </div>
+
+                    <div class="flex-grow glass-panel p-8 overflow-y-auto custom-scrollbar relative bg-white" id="procedure-content-area">
+                        
+                        <!-- VENDITE -->
+                        <div id="pview-vendite" class="proc-view active">
+                            <div class="flex items-center gap-4 mb-4 border-b border-slate-100 pb-4">
+                                <div class="bg-emerald-50 border border-emerald-100 p-3 rounded-xl"><i data-lucide="shopping-cart" class="w-6 h-6 text-emerald-600"></i></div>
+                                <div class="flex-1"><h2 class="text-xl font-black text-slate-800 tracking-tight editable-elem">Manuale Controllo Interno: Ciclo Vendite e Incassi</h2></div>
+                            </div>
+                            <div class="mb-6 flex items-center gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 w-fit shadow-sm"><label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Responsabile del Processo:</label><input type="text" class="text-sm font-bold text-indigo-800 bg-transparent outline-none border-b border-slate-300 focus:border-indigo-500 w-48" placeholder="Es. Mario Rossi"></div>
+                            
+                            <div class="space-y-4">
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                                    <h4 class="font-bold text-slate-800 text-sm mb-2 flex items-center gap-2"><span class="bg-emerald-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs">1</span> Creazione Anagrafica e Controllo Affidabilità</h4>
+                                    <p class="text-xs text-slate-600 leading-relaxed mb-2 editable-elem">La creazione di un nuovo cliente sul sistema informatico richiede la compilazione obbligatoria della scheda informativa e l'estrazione della visura camerale aggiornata. L'Ufficio Amministrativo (applicando il principio della separazione delle funzioni rispetto all'Ufficio Commerciale) è l'unico ente responsabile dell'assegnazione e validazione del <strong>Limite di Fido</strong>, basandosi sull'analisi dell'ultimo bilancio depositato del cliente e su rapporti informativi commerciali ufficiali.</p>
+                                </div>
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                                    <h4 class="font-bold text-slate-800 text-sm mb-2 flex items-center gap-2"><span class="bg-emerald-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs">2</span> Acquisizione Ordine e Blocco Informatico</h4>
+                                    <p class="text-xs text-slate-600 leading-relaxed mb-2 editable-elem">L'Ufficio Commerciale inserisce la proposta d'ordine a sistema. Il software gestionale effettua un controllo automatico inderogabile incrociando l'esposizione corrente del cliente (fatture non pagate + ordini in corso) con il valore del nuovo ordine. In caso di superamento del fido accordato, l'ordine subisce un <strong>blocco informatico vincolante</strong>. Lo sblocco (forzatura) è consentito unicamente alla Direzione Generale tramite credenziali specifiche, con registrazione immutabile dell'operazione nei registri di sistema (Log).</p>
+                                </div>
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                                    <h4 class="font-bold text-slate-800 text-sm mb-2 flex items-center gap-2"><span class="bg-emerald-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs">3</span> Preparazione Merce e Documento di Trasporto</h4>
+                                    <p class="text-xs text-slate-600 leading-relaxed mb-2 editable-elem">Il Reparto Logistica riceve sui terminali unicamente le liste di prelievo relative agli ordini con stato "Approvato/Sbloccato". A seguito del prelievo fisico della merce, viene emesso il Documento di Trasporto (DDT) che aggiorna istantaneamente le giacenze contabili. È obbligatorio raccogliere la firma per ricevuta e accettazione (prova di consegna) da parte del vettore o del cliente finale.</p>
+                                </div>
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                                    <h4 class="font-bold text-slate-800 text-sm mb-2 flex items-center gap-2"><span class="bg-emerald-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs">4</span> Fatturazione Differita e Quadratura</h4>
+                                    <p class="text-xs text-slate-600 leading-relaxed mb-2 editable-elem">L'Ufficio Contabilità procede alla fatturazione elettronica cumulativa tassativamente entro il giorno 10 del mese successivo alla consegna. Il sistema gestionale genera un report automatico di quadratura evidenziando eventuali Documenti di Trasporto emessi ma non ancora fatturati, azzerando in tal modo il rischio di mancate riscossioni dovute a disallineamenti o smarrimenti documentali.</p>
+                                </div>
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                                    <h4 class="font-bold text-slate-800 text-sm mb-2 flex items-center gap-2"><span class="bg-emerald-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs">5</span> Monitoraggio e Recupero Crediti</h4>
+                                    <p class="text-xs text-slate-600 leading-relaxed editable-elem">Il Responsabile Crediti effettua l'analisi settimanale dello Scadenzario. Sono previste procedure formalizzate e progressive di sollecito: invio di un estratto conto amichevole a +15 giorni dalla scadenza, sollecito formale e blocco automatico di future forniture a +30 giorni, passaggio della pratica all'Ufficio Legale esterno a +60 giorni. Valutazione annuale analitica dei crediti insoluti per l'adeguato accantonamento al Fondo Svalutazione Crediti nel rispetto del principio di prudenza (OIC 15).</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ACQUISTI -->
+                        <div id="pview-acquisti" class="proc-view">
+                            <div class="flex items-center gap-4 mb-4 border-b border-slate-100 pb-4">
+                                <div class="bg-rose-50 border border-rose-100 p-3 rounded-xl"><i data-lucide="shopping-bag" class="w-6 h-6 text-rose-600"></i></div>
+                                <div class="flex-1"><h2 class="text-xl font-black text-slate-800 tracking-tight editable-elem">Manuale Controllo Interno: Ciclo Acquisti e Pagamenti</h2></div>
+                            </div>
+                            <div class="mb-6 flex items-center gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 w-fit shadow-sm"><label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Responsabile del Processo:</label><input type="text" class="text-sm font-bold text-indigo-800 bg-transparent outline-none border-b border-slate-300 focus:border-indigo-500 w-48" placeholder="Es. Laura Neri"></div>
+                            <div class="space-y-4">
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200"><h4 class="font-bold text-slate-800 text-sm mb-2">1. Richiesta Interna e Autorizzazione della Spesa</h4><p class="text-xs text-slate-600 leading-relaxed editable-elem">Qualsiasi necessità di approvvigionamento deve originare tramite una Richiesta d'Acquisto a sistema, soggetta alla capienza del budget del Centro di Costo. Qualora superi il budget, richiede l'autorizzazione formale della Direzione.</p></div>
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200"><h4 class="font-bold text-slate-800 text-sm mb-2">2. Qualifica del Fornitore e Analisi Comparativa</h4><p class="text-xs text-slate-600 leading-relaxed editable-elem">Prima dell'emissione dell'Ordine, acquisire il DURC e verificare la tracciabilità finanziaria. Per importi > € 15.000,00, è obbligatorio acquisire almeno tre preventivi scritti per garantire l'economicità dell'acquisto.</p></div>
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200"><h4 class="font-bold text-slate-800 text-sm mb-2">3. Ricezione Merci (Procedura "Alla Cieca")</h4><p class="text-xs text-slate-600 leading-relaxed editable-elem">Gli operatori logistici non hanno visibilità delle quantità ordinate né dei prezzi, obbligandoli ad un conteggio fisico reale. Le difformità vengono segnalate sul documento del vettore.</p></div>
+                                <div class="bg-rose-50 p-5 rounded-xl border border-rose-200 shadow-sm"><h4 class="font-bold text-rose-900 text-sm mb-2 flex items-center gap-2"><i data-lucide="lock" class="w-4 h-4"></i> 4. Controllo Incrociato a Tre Vie (Autorizzazione al Pagamento)</h4><p class="text-xs text-rose-800 leading-relaxed editable-elem">Nessuna fattura viene liquidata se il sistema non rileva l'esatta coincidenza tra: A) Ordine di Acquisto; B) Documento di Entrata Merci; C) Fattura Elettronica. Qualsiasi scostamento blocca il pagamento.</p></div>
+                            </div>
+                        </div>
+
+                        <!-- HR -->
+                        <div id="pview-hr" class="proc-view">
+                            <div class="flex items-center gap-4 mb-4 border-b border-slate-100 pb-4">
+                                <div class="bg-blue-50 border border-blue-100 p-3 rounded-xl"><i data-lucide="users" class="w-6 h-6 text-blue-600"></i></div>
+                                <div class="flex-1"><h2 class="text-xl font-black text-slate-800 tracking-tight editable-elem">Manuale Controllo Interno: Gestione del Personale</h2></div>
+                            </div>
+                            <div class="mb-6 flex items-center gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 w-fit shadow-sm"><label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Responsabile del Processo:</label><input type="text" class="text-sm font-bold text-indigo-800 bg-transparent outline-none border-b border-slate-300 focus:border-indigo-500 w-48" placeholder="Es. Giulia Bianchi"></div>
+                            <div class="space-y-4">
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200"><h4 class="font-bold text-slate-800 text-sm mb-2">1. Formalizzazione Contrattuale e Sicurezza</h4><p class="text-xs text-slate-600 editable-elem leading-relaxed">Prima dell'impiego effettivo del lavoratore, deve essere sottoscritto il contratto di assunzione. È obbligatorio espletare preventivamente le visite mediche di idoneità alla mansione e fornire la formazione generale sulla Sicurezza nei Luoghi di Lavoro (D.Lgs. 81/08). Contestualmente, al dipendente viene consegnata, previa firma per ricevuta, l'informativa Privacy (GDPR), il Regolamento Aziendale Disciplinare e la Policy per il corretto utilizzo della strumentazione informatica aziendale.</p></div>
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200"><h4 class="font-bold text-slate-800 text-sm mb-2">2. Rilevazione Presenze e Autorizzazione Straordinari</h4><p class="text-xs text-slate-600 editable-elem leading-relaxed">L'orario di lavoro è rilevato in modo inalterabile tramite terminali marcatempo elettronici o timbrature geolocalizzate per il personale trasfertista. Qualsiasi ora di prestazione lavorativa eccedente l'orario ordinario deve essere preventivamente richiesta e autorizzata per iscritto (tramite portale risorse umane) dal Responsabile del Reparto. In assenza di traccia di tale autorizzazione nel sistema, le ore eccedenti non verranno in alcun modo riconosciute ai fini retributivi.</p></div>
+                                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200"><h4 class="font-bold text-slate-800 text-sm mb-2">3. Separazione delle Funzioni nel Flusso Paghe</h4><p class="text-xs text-slate-600 editable-elem leading-relaxed">Il prospetto mensile delle presenze e delle assenze viene validato in via definitiva dall'Ufficio Risorse Umane e trasmesso allo Studio di Consulenza del Lavoro esterno per l'elaborazione dei cedolini. Una volta generato il file elettronico dei bonifici per il pagamento degli stipendi (formato standard bancario CBI), questo viene caricato nel portale bancario dall'impiegato HR. Tuttavia, l'operatore HR non possiede in alcun caso i poteri autorizzativi di firma sul conto corrente. Il file dei bonifici può essere firmato digitalmente e reso esecutivo solo ed esclusivamente dall'Amministratore Unico. Questa rigida separazione impedisce la creazione di dipendenti fittizi per stornare fondi aziendali.</p></div>
+                            </div>
+                        </div>
+
+                        <!-- MAGAZZINO -->
+                        <div id="pview-magazzino" class="proc-view">
+                             <div class="flex items-center gap-4 mb-4 border-b border-slate-100 pb-4">
+                                <div class="bg-amber-50 border border-amber-100 p-3 rounded-xl"><i data-lucide="package" class="w-6 h-6 text-amber-600"></i></div>
+                                <div class="flex-1"><h2 class="text-xl font-black text-slate-800 tracking-tight editable-elem">Manuale Controllo Interno: Logistica e Magazzino</h2></div>
+                            </div>
+                            <div class="mb-6 flex items-center gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 w-fit shadow-sm"><label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Responsabile del Processo:</label><input type="text" class="text-sm font-bold text-indigo-800 bg-transparent outline-none border-b border-slate-300 focus:border-indigo-500 w-48" placeholder="Es. Marco Gialli"></div>
+                            
+                            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 mb-4">
+                                <h4 class="font-bold text-slate-800 text-sm mb-2">1. Procedura di Inventario a Rotazione Continua</h4>
+                                <p class="text-xs text-slate-600 editable-elem leading-relaxed mb-3">L'azienda, per evitare blocchi produttivi prolungati a fine esercizio e mantenere una costante attendibilità dei dati contabili, adotta un sistema di <strong>Inventario a Rotazione</strong> basato sulla classificazione degli articoli (Metodo ABC). Gli articoli sono catalogati in base al loro valore e alla movimentazione:</p>
+                                <ul class="list-disc pl-5 text-xs text-slate-600 space-y-1 editable-elem">
+                                    <li><strong>Classe A (Alto Valore - 80% del valore totale):</strong> Sottoposti a conteggio fisico settimanale a campione.</li>
+                                    <li><strong>Classe B (Medio Valore - 15% del valore totale):</strong> Sottoposti a conteggio fisico mensile.</li>
+                                    <li><strong>Classe C (Basso Valore/Minuterie - 5% del valore totale):</strong> Sottoposti a conteggio fisico semestrale.</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                                <h4 class="font-bold text-slate-800 text-sm mb-2">2. Procedura di Valutazione dell'Obsolescenza e Smaltimento</h4>
+                                <p class="text-xs text-slate-600 editable-elem leading-relaxed">A chiusura di ogni trimestre contabile, il sistema genera un report di "Indice di Bassa Rotazione". Tutti i codici articolo (materie prime o prodotti finiti) che non presentano alcun movimento di carico o scarico negli ultimi 12 mesi vengono isolati fisicamente o logicamente. Tali articoli vengono ispezionati dal Responsabile di Produzione per valutarne il possibile riutilizzo. In caso contrario, il loro valore a bilancio viene prudentemente svalutato (tramite accantonamento al Fondo Svalutazione Magazzino, come previsto dal principio contabile OIC 13) e si procede alla vendita a stock o all'autorizzazione per lo smaltimento documentato tramite ditta specializzata, redigendo verbale di distruzione a fini fiscali.</p>
+                            </div>
+                        </div>
+
+                        <!-- TESORERIA -->
+                        <div id="pview-tesoreria" class="proc-view">
+                            <div class="flex items-center gap-4 mb-4 border-b border-slate-100 pb-4">
+                                <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-xl"><i data-lucide="landmark" class="w-6 h-6 text-indigo-600"></i></div>
+                                <div class="flex-1"><h2 class="text-xl font-black text-slate-800 tracking-tight editable-elem">Manuale Controllo Interno: Finanza e Tesoreria</h2></div>
+                            </div>
+                            <div class="mb-6 flex items-center gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200 w-fit shadow-sm"><label class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Responsabile del Processo:</label><input type="text" class="text-sm font-bold text-indigo-800 bg-transparent outline-none border-b border-slate-300 focus:border-indigo-500 w-48" placeholder="Es. Luca Verdi"></div>
+                            
+                            <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-200 shadow-sm mb-4">
+                                <h4 class="font-bold text-indigo-900 text-sm mb-2 flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4"></i> 1. Procedure di Sicurezza e Firme Elettroniche Bancarie</h4>
+                                <p class="text-xs text-indigo-800 leading-relaxed editable-elem">I sistemi informatici bancari aziendali (Corporate Banking) sono strutturati per impedire operazioni non autorizzate, mitigando severamente il rischio di frodi interne o attacchi informatici esterni. I profili utente del personale contabile sono abilitati esclusivamente per la consultazione degli estratti conto e l'inserimento di distinte, con inibizione totale di qualsiasi potere dispositivo (invio fondi). <strong>Per ogni pagamento o distinta di pagamenti cumulativi il cui importo superi la soglia di € 5.000,00, il sistema bancario è istruito per richiedere obbligatoriamente l'apposizione della Firma Congiunta.</strong> Tale procedura necessita dell'approvazione sequenziale tramite due dispositivi di sicurezza fisici separati (Token OTP) in possesso a due diverse figure apicali (es. Amministratore e Direttore Finanziario).</p>
+                            </div>
+                            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 mb-4">
+                                <h4 class="font-bold text-slate-800 text-sm mb-2">2. Procedura di Riconciliazione dei Conti Correnti</h4>
+                                <p class="text-xs text-slate-600 editable-elem leading-relaxed">Entro e non oltre il giorno 5 lavorativo di ogni mese, l'Ufficio Contabilità è tenuto ad effettuare l'operazione di Riconciliazione Bancaria. Questo processo consiste nella verifica puntuale di ogni singolo movimento, assicurando la perfetta corrispondenza tra i saldi registrati nel piano dei conti aziendale e gli estratti conto ufficiali emessi dagli Istituti di Credito. Tutte le differenze rilevate che non permettono la quadratura matematica (quali bonifici in transito a fine mese, insoluti non ancora contabilizzati, commissioni e spese bancarie) devono essere dettagliatamente rendicontate in un apposito prospetto mensile, il quale deve essere sottoposto alla verifica e firma del Responsabile Amministrativo.</p>
+                            </div>
+                            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                                <h4 class="font-bold text-slate-800 text-sm mb-2">3. Previsione Finanziaria a Breve Termine (Rolling Forecast)</h4>
+                                <p class="text-xs text-slate-600 editable-elem leading-relaxed">Al fine di scongiurare carenze di liquidità improvvise e monitorare attivamente la continuità aziendale, il Tesoriere elabora ogni lunedì mattina un prospetto di Previsione dei Flussi di Cassa (Cash Flow Forecast) con un orizzonte temporale mobile di 13 settimane (circa 3 mesi). L'analisi include incassi certi e stimati, scadenze passive verso fornitori, oneri tributari (scadenze IVA, F24), previdenziali e rate di mutuo. Qualora la proiezione evidenzi saldi di cassa negativi, il Tesoriere è tenuto ad attivare preventivamente le linee di credito a breve termine disponibili (es. presentazione di portafoglio anticipo fatture) o a proporre alla Direzione piani di dilazione dei pagamenti non strategici.</p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- SCHEDA IMPORT -->
+            <div id="view-import" class="section-view max-w-4xl mx-auto">
+                <div class="glass-panel p-8 mb-6"><h3 class="text-lg font-bold text-slate-800 mb-2 border-b pb-2">Importazione Dati Contabili</h3><p class="text-sm text-slate-500 mb-4">Carica i bilanci di verifica o XBRL (Estensione .xlsx, .csv).</p><div class="drop-zone rounded-xl p-10 flex flex-col items-center cursor-pointer border-2 border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50 transition"><i data-lucide="file-spreadsheet" class="w-12 h-12 text-slate-400 mb-3"></i><p class="text-slate-700 font-bold text-sm">Trascina qui il file Excel del Gestionale</p></div></div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // Init Icone
+        lucide.createIcons();
+
+        const curr = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+        const pct = new Intl.NumberFormat('it-IT', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+        // ==========================================
+        // GESTIONE CHECK-LIST CNDCEC & TASK
+        // ==========================================
+        const chkData = {
+            org: [
+                "L'impresa, nella costruzione del proprio modello di business, ha definito la propria Vision e la propria Mission?",
+                "Il modello di business dell'impresa è stato strutturato e formalizzato?",
+                "Si ritiene che il modello di business sia adeguatamente comunicato e condiviso all'interno dell'organizzazione?",
+                "Nella costruzione del modello di business l'impresa ha enfatizzato minacce e opportunità e punti di forza/debolezza (SWOT)?",
+                "Nella costruzione del modello di business l'impresa ha formalizzato un sistema di obiettivi?",
+                "Nella costruzione del modello di business l'impresa ha formalizzato un piano strategico coerente con gli obiettivi?",
+                "L'impresa ha identificato un responsabile IT?",
+                "L'impresa è dotata di un sistema informativo integrato (ad esempio, un ERP)?",
+                "Il sistema informativo dell'impresa è orientato ai suoi obiettivi?",
+                "Il sistema informativo consente a tutti i livelli flussi attendibili, chiari e tempestivi?",
+                "Sono presenti meccanismi di protezione rispetto a violazioni (interne e/o esterne) del sistema informativo?",
+                "Il sistema informativo consente la gestione e la protezione dei dati?",
+                "Il sistema informativo è funzionale al sistema di gestione del rischio dell'impresa?",
+                "L'impresa è dotata di un organigramma formalizzato e comunicato all'interno dell'organizzazione?",
+                "L'impresa è dotata di un funzionigramma formalizzato e comunicato al suo interno?",
+                "L'impresa è dotata di un mansionario formalizzato e comunicato al suo interno?",
+                "Nei procedimenti di selezione del personale, l'impresa è dotata di procedure e/o di strumenti di analisi delle competenze?",
+                "L'impresa è dotata di sistemi di valutazione costante delle competenze delle risorse umane in relazione ai ruoli ricoperti?",
+                "L'impresa organizza corsi di formazione e di aggiornamento nell'ottica di un percorso di crescita professionale?",
+                "L'assegnazione di compiti e mansioni rispetta la corrispondenza tra delega assegnata e poteri decisori in capo al delegato?",
+                "L'impresa è dotata di procedure operative e processi formalizzati (ciclo attivo, passivo, ecc.)?",
+                "L'impresa è dotata di procedure operative e processi formalizzati a supporto degli obiettivi di sostenibilità dell'attività?",
+                "L'impresa ha previsto procedure autorizzative in relazione a specifiche attività operative (accessi, spese)?",
+                "L'impresa è dotata di un sistema di ERM (Enterprise Risk Management)?",
+                "È presente un sistema di controllo interno e gestione dei rischi (SCIGR)?",
+                "L'impresa ha adottato un modello organizzativo ai sensi del d.lgs. 231/2001?",
+                "L'organismo di vigilanza (se presente) ha evidenziato criticità?",
+                "L'impresa ha adottato canali di segnalazione interna ai sensi del d.lgs. 24/2023 (whistleblowing)?",
+                "Nell'ambito della gestione dei rischi aziendali, sono stati analizzati anche quelli relativi ai fattori ESG?",
+                "Sono state rilasciate certificazioni per l'esercizio di attività in specifici settori?",
+                "L'impresa ha adottato procedure e misure per ridurre il divario di genere?",
+                "È stata rilasciata la certificazione della parità di genere?"
+            ],
+            amm: [
+                "Nelle società di capitali, è presente un consiglio di amministrazione?",
+                "Nel caso di costituzione di un consiglio di amministrazione, sono stati formalizzati i poteri e i compiti assegnati a ciascun componente?",
+                "Si ritiene che ci sia corrispondenza tra delega assegnata e poteri decisori in capo al delegato?",
+                "È presente una funzione di internal audit?",
+                "Nel caso di s.r.l., al ricorrere delle condizioni previste dalla normativa, è stato nominato un organo di controllo, anche monocratico?",
+                "Nel caso di s.r.l., al ricorrere delle condizioni, è stato nominato un soggetto incaricato della revisione legale?",
+                "L'organo di amministrazione o l'imprenditore agiscono in presenza di un piano industriale?",
+                "L'organo di amministrazione o l'imprenditore agiscono in presenza di piani operativi?",
+                "Esistono funzioni ricoperte da soggetti esterni all'organizzazione (es. responsabile finanziario, sicurezza, legale, privacy)?",
+                "Sono presenti procedure o regolamenti per la gestione delle operazioni con parti correlate?",
+                "Sono presenti procedure o regolamenti per la gestione delle risorse finanziarie e la prevenzione dei fenomeni di riciclaggio?"
+            ],
+            con: [
+                "L'impresa è dotata di un sistema informativo contabile integrato?",
+                "L'impresa ha esternalizzato le procedure di registrazione e gestione delle operazioni contabili?",
+                "L'impresa, a seguito dell'aggiornamento contabile, predispone bilanci infrannuali di esercizio?",
+                "L'impresa, a seguito dell'aggiornamento contabile, predispone bilanci infrannuali gestionali?",
+                "L'impresa è dotata di un sistema di analisi di bilancio comprensivo di indici e indicatori di natura reddituale, patrimoniale e finanziaria?",
+                "L'analisi degli indici è effettuata in un'ottica di continuità aziendale e ai fini della rilevazione tempestiva della crisi d'impresa?",
+                "L'impresa è dotata di un sistema di controllo di gestione?",
+                "L'impresa è dotata di un sistema di contabilità analitica?",
+                "L'impresa è dotata di un sistema di KPI (Key Performance Indicator) relativi agli elementi più rilevanti della gestione?",
+                "L'impresa è dotata di un sistema di budgeting e reporting?",
+                "L'impresa pone attenzione ad aspetti finanziari (piano di tesoreria a sei mesi, flussi di cassa, valutazione PFN)?"
+            ]
+        };
+
+        let tasksList = []; // Database locale dei task assegnati
+
+        function showToast(title, message) { 
+            const toast = document.getElementById('toast'); 
+            document.getElementById('toast-title').innerText = title; 
+            document.getElementById('toast-msg').innerText = message; 
+            toast.classList.add('show'); 
+            setTimeout(() => { toast.classList.remove('show'); }, 3500); 
+        }
+
+        // Must be in global scope
+        window.openTaskModal = function(taskName) {
+            document.getElementById('modal-task-name').value = taskName;
+            
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('modal-task-date').value = tomorrow.toISOString().split('T')[0];
+            
+            document.getElementById('modal-task-notes').value = '';
+            document.getElementById('task-modal').classList.remove('hidden');
+            document.getElementById('task-modal').classList.add('flex');
+        }
+
+        window.closeTaskModal = function() {
+            document.getElementById('task-modal').classList.add('hidden');
+            document.getElementById('task-modal').classList.remove('flex');
+        }
+
+        window.saveTask = function() {
+            const name = document.getElementById('modal-task-name').value;
+            const assignee = document.getElementById('modal-task-assignee').value;
+            const dateStr = document.getElementById('modal-task-date').value;
+            const notes = document.getElementById('modal-task-notes').value;
+
+            if(!dateStr) { alert("Inserisci una data di scadenza."); return; }
+
+            tasksList.push({ id: Date.now(), name, assignee, dateStr, notes });
+            
+            closeTaskModal();
+            showToast("Task Assegnato", `Adempimento assegnato a ${assignee}.`);
+            
+            if(document.getElementById('view-calendar').classList.contains('active')) {
+                renderCalendar();
+            }
+        }
+
+        function renderChecklists() {
+            Object.keys(chkData).forEach(key => {
+                const container = document.getElementById(`view-chk-${key}`);
+                if(!container) return;
+                container.innerHTML = '';
+                
+                chkData[key].forEach((q, idx) => {
+                    const div = document.createElement('div');
+                    div.className = "flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition shadow-sm gap-4";
+                    
+                    const safeQ = q.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+
+                    div.innerHTML = `
+                        <div class="flex-grow"><p class="text-xs font-semibold text-slate-800 leading-tight">${idx+1}. ${q}</p></div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <div class="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+                                <label class="cursor-pointer"><input type="radio" name="${key}-${idx}" class="peer sr-only" value="si"><span class="px-2 py-1 text-[10px] font-bold rounded peer-checked:bg-emerald-500 peer-checked:text-white text-slate-500 transition">SÌ</span></label>
+                                <label class="cursor-pointer"><input type="radio" name="${key}-${idx}" class="peer sr-only" value="no"><span class="px-2 py-1 text-[10px] font-bold rounded peer-checked:bg-rose-500 peer-checked:text-white text-slate-500 transition">NO</span></label>
+                                <label class="cursor-pointer"><input type="radio" name="${key}-${idx}" class="peer sr-only" value="na" checked><span class="px-2 py-1 text-[10px] font-bold rounded peer-checked:bg-slate-300 peer-checked:text-slate-700 text-slate-500 transition">N/A</span></label>
+                            </div>
+                            <button onclick="openTaskModal('${safeQ}')" class="bg-white border border-indigo-200 text-indigo-600 hover:bg-indigo-50 px-2 py-1.5 rounded text-[10px] font-bold uppercase transition flex items-center gap-1 shadow-sm">
+                                <i data-lucide="plus" class="w-3 h-3"></i> Task
+                            </button>
+                        </div>
+                    `;
+                    container.appendChild(div);
+                });
+            });
+            lucide.createIcons();
+        }
+
+        window.switchChkTab = function(tabId) {
+            document.querySelectorAll('.chk-view').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.chk-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(`view-chk-${tabId}`).classList.add('active');
+            document.getElementById(`tab-chk-${tabId}`).classList.add('active');
+        }
+
+        // ==========================================
+        // CALENDARIO ADEMPIMENTI
+        // ==========================================
+        let currentDateCal = new Date(); 
+
+        window.changeMonth = function(dir) {
+            currentDateCal.setMonth(currentDateCal.getMonth() + dir);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            if(!grid) return;
+            grid.innerHTML = '';
+            
+            const year = currentDateCal.getFullYear();
+            const month = currentDateCal.getMonth();
+            
+            const monthNames = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+            document.getElementById('cal-month-title').innerText = `${monthNames[month]} ${year}`;
+
+            const days = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+            days.forEach(d => {
+                grid.innerHTML += `<div class="cal-header">${d}</div>`;
+            });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            let startDay = firstDay === 0 ? 6 : firstDay - 1;
+
+            for(let i=0; i<startDay; i++) {
+                grid.innerHTML += `<div class="cal-cell empty"></div>`;
+            }
+
+            for(let day=1; day<=daysInMonth; day++) {
+                const dateString = `${year}-${String(month+1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const dayTasks = tasksList.filter(t => t.dateStr === dateString);
+                
+                let tasksHTML = '';
+                dayTasks.forEach(t => {
+                    tasksHTML += `<div class="task-pill" title="${t.name}\nAssegnato a: ${t.assignee}\nNote: ${t.notes}">
+                                    ${t.assignee.split(' ')[0]} - <span class="font-normal opacity-90 truncate max-w-full inline-block align-bottom">${t.name.substring(0, 15)}...</span>
+                                  </div>`;
+                });
+
+                grid.innerHTML += `
+                    <div class="cal-cell">
+                        <span class="cal-day-num">${day}</span>
+                        <div class="cal-tasks">${tasksHTML}</div>
+                    </div>
+                `;
+            }
+            
+            const totalCells = startDay + daysInMonth;
+            const remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+            for(let i=0; i<remaining; i++) {
+                grid.innerHTML += `<div class="cal-cell empty"></div>`;
+            }
+        }
+
+
+        // ==========================================
+        // ORGANIGRAMMA BUILDER E DATI
+        // ==========================================
+        let orgData = [
+            { id: 1, name: "Mario Rossi", role: "Amministratore Delegato", parentId: null, level: 0 },
+            { id: 2, name: "Luca Bianchi", role: "Direttore Amm.vo e Finanza", parentId: 1, level: 1 },
+            { id: 3, name: "Giulia Verdi", role: "Direttore Operativo", parentId: 1, level: 1 },
+            { id: 4, name: "Anna Neri", role: "Resp. Produzione", parentId: 3, level: 2 },
+            { id: 5, name: "Marco Gialli", role: "Resp. Logistica", parentId: 3, level: 2 }
+        ];
+        let nextOrgId = 6;
+
+        function renderOrgChart() {
+            const container = document.getElementById('org-chart-container');
+            const select = document.getElementById('org-parent');
+            if(!container) return;
+            
+            container.innerHTML = '';
+            if(select) {
+                select.innerHTML = '<option value="" disabled selected>Seleziona un Responsabile...</option>';
+                orgData.forEach(n => { select.innerHTML += `<option value="${n.id}">${n.name} (${n.role})</option>`; });
+            }
+
+            const buildNodeHTML = (node) => {
+                let html = `<li>
+                    <div class="org-node level-${node.level} group">
+                        ${node.id !== 1 ? `<button onclick="deleteOrgNode(${node.id})" class="absolute -top-2 -right-2 bg-rose-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition shadow-md hover:bg-rose-600" title="Elimina Posizione"><i data-lucide="x" class="w-3 h-3"></i></button>` : ''}
+                        <div class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center mb-2 text-slate-700 font-black text-[10px] shadow-sm">${node.name.charAt(0)}</div>
+                        <p class="font-bold text-slate-800 text-[11px] mb-0.5 leading-tight w-full truncate px-1" title="${node.name}">${node.name}</p>
+                        <p class="text-[9px] text-slate-500 font-bold uppercase tracking-wider text-center w-full truncate px-1" title="${node.role}">${node.role}</p>
+                    </div>`;
+                const children = orgData.filter(n => n.parentId === node.id);
+                if (children.length > 0) { html += `<ul>`; children.forEach(c => html += buildNodeHTML(c)); html += `</ul>`; }
+                html += `</li>`; return html;
+            };
+            const root = orgData.find(n => n.parentId === null);
+            if(root) { container.innerHTML = `<ul>${buildNodeHTML(root)}</ul>`; lucide.createIcons(); }
+        }
+
+        window.addOrgNode = function() {
+            const name = document.getElementById('org-name').value;
+            const role = document.getElementById('org-role').value;
+            const parentId = parseInt(document.getElementById('org-parent').value);
+            if(!name || !role || isNaN(parentId)) { alert("Compila tutti i campi: Nome, Ruolo e Responsabile."); return; }
+            const parentNode = orgData.find(n => n.id === parentId);
+            const level = parentNode ? parentNode.level + 1 : 1;
+            orgData.push({ id: nextOrgId++, name, role, parentId, level });
+            document.getElementById('org-name').value = ''; document.getElementById('org-role').value = ''; document.getElementById('org-parent').selectedIndex = 0;
+            renderOrgChart(); showToast("Nodo Aggiunto", `${name} è stato inserito nell'organigramma.`);
+        }
+
+        window.deleteOrgNode = function(id) {
+            const ids = [id]; let len = 0;
+            while(ids.length > len) { len = ids.length; orgData.forEach(n => { if(ids.includes(n.parentId) && !ids.includes(n.id)) ids.push(n.id); }); }
+            orgData = orgData.filter(n => !ids.includes(n.id));
+            renderOrgChart(); showToast("Posizione Eliminata", "Il ramo aziendale è stato rimosso.");
+        }
+
+        // ==========================================
+        // VARIABILI GLOBALI PER FILTRO PERIODO E DATI
+        // ==========================================
+        let currentPeriodMultiplier = 1; 
+        let showPY = false;              
+
+        window.updatePeriodData = function() {
+            const val = document.getElementById('global-period').value;
+            showPY = document.getElementById('compare-py').checked;
+            
+            if(val === '1') currentPeriodMultiplier = 1/3;
+            else if(val === '3') currentPeriodMultiplier = 1;
+            else if(val === '6') currentPeriodMultiplier = 2;
+            else if(val === '12') currentPeriodMultiplier = 4;
+            
+            renderContoEconomico();
+            renderCdgBudget();
+            renderRendicontoFinanziario();
+            renderCashFlow(); 
+        }
+
+        const dataCE = [
+            { id: 'vdp', label: 'VALORE DELLA PRODUZIONE', type: 'header', value: 2550000 },
+            { id: 'ricavi', label: 'Ricavi delle vendite e prestazioni', type: 'item', value: 2450000, hasDetails: true, details: [{ label: 'Vendita Italia Clienti Diretti', value: 1000000, code: '70.01.001' }, { label: 'Vendita Italia GDO', value: 200000, code: '70.01.002' }, { label: 'Vendita Estero UE', value: 500000, code: '70.02.001' }, { label: 'Vendita Estero Extra-UE', value: 350000, code: '70.02.002' }, { label: 'Ricavi per Servizi Accessori', value: 400000, code: '70.03.001' }] },
+            { id: 'altri_ricavi', label: 'Altri ricavi e proventi', type: 'item', value: 100000, hasDetails: true, details: [{label:'Contributi in conto esercizio', value: 60000, code: '75.01.001'}, {label:'Plusvalenze da alienazione', value: 40000, code:'75.05.001'}] },
+            { id: 'costi_esterni', label: 'COSTI ESTERNI DI PRODUZIONE', type: 'header', value: -1280000 },
+            { id: 'materie', label: 'Acquisti materie prime e merci', type: 'item', value: -750000, hasDetails: true, details: [{label:'Materie prime nazionali', value:-400000, code:'60.01.001'},{label:'Materie prime importazione', value:-300000, code:'60.01.002'},{label:'Materiale imballaggio', value:-50000, code:'60.02.001'}] },
+            { id: 'servizi', label: 'Costi per servizi', type: 'item', value: -420000, hasDetails: true, details: [{label: 'Consulenze legali e fiscali', value: -50000, code: '62.03.010'}, {label: 'Elaborazione paghe', value: -20000, code: '62.03.015'}, {label: 'Energia elettrica stabilimento', value: -65000, code: '62.05.010'}, {label: 'Gas e riscaldamento', value: -20000, code: '62.05.020'}, {label: 'Spese di trasporto su vendite', value: -180000, code: '62.08.010'}, {label: 'Manutenzione macchinari', value: -50000, code: '62.10.010'}, {label: 'Assicurazioni RC', value: -35000, code: '62.15.010'}] },
+            { id: 'godimento', label: 'Costi godimento beni terzi', type: 'item', value: -110000, hasDetails: true, details: [{label:'Canoni locazione immobili', value:-80000, code:'63.01.001'},{label:'Noleggio auto', value:-30000, code:'63.02.001'}] },
+            { id: 'valore_aggiunto', label: 'VALORE AGGIUNTO', type: 'margin', value: 1270000 },
+            { id: 'personale', label: 'Costi del Personale', type: 'item', value: -680000, hasDetails: true, details: [{label: 'Salari operai', value: -250000, code: '64.01.001'},{label: 'Stipendi impiegati', value: -230000, code: '64.01.002'}, {label: 'Oneri INPS/INAIL', value: -150000, code: '64.02.001'}, {label: 'Accantonamento TFR', value: -50000, code: '64.03.001'}] },
+            { id: 'ebitda', label: 'MOL (EBITDA)', type: 'margin', value: 590000 },
+            { id: 'ammortamenti', label: 'Ammortamenti e Svalutazioni', type: 'item', value: -210000, hasDetails: true, details: [{label:'Ammortamento fabbricati', value:-50000, code:'68.01.001'},{label:'Ammortamento impianti', value:-120000, code:'68.02.001'},{label:'Accantonamento fondo svalutazione crediti', value:-40000, code:'70.01.001'}] },
+            { id: 'ebit', label: 'RISULTATO OPERATIVO (EBIT)', type: 'margin', value: 380000 },
+            { id: 'oneri_fin', label: 'Oneri Finanziari Netti', type: 'item', value: -85000, hasDetails: true, details:[{label:'Interessi passivi mutui', value:-65000, code:'78.01.001'},{label:'Commissioni e spese bancarie', value:-25000, code:'78.05.001'},{label:'Interessi attivi c/c', value:5000, code:'77.01.001'}] },
+            { id: 'ebt', label: 'RISULTATO ANTE IMPOSTE (EBT)', type: 'margin', value: 295000 },
+            { id: 'imposte', label: 'Imposte sul reddito', type: 'item', value: -85000, hasDetails: true, details:[{label:'IRES', value:-65000, code:'80.01.001'},{label:'IRAP', value:-20000, code:'80.02.001'}] },
+            { id: 'utile', label: 'UTILE/PERDITA DI ESERCIZIO', type: 'margin_net', value: 210000 }
+        ];
+
+        const dataSP_Attivo = [{ label: 'B. Immobilizzazioni', value: 1850000, bold: true }, { label: ' - Immateriali', value: 150000, indent: true }, { label: ' - Materiali', value: 1700000, indent: true }, { label: 'C. Attivo Circolante', value: 1420000, bold: true }, { label: ' - Rimanenze', value: 450000, indent: true }, { label: ' - Crediti v/Clienti', value: 630000, indent: true }, { label: ' - Disponibilità Liquide', value: 340000, indent: true }, { label: 'TOTALE ATTIVO', value: 3270000, total: true }];
+        const dataSP_Passivo = [{ label: 'A. Patrimonio Netto', value: 1250000, bold: true }, { label: ' - Capitale e Riserve', value: 1040000, indent: true }, { label: ' - Utile dell\'esercizio', value: 210000, indent: true }, { label: 'C. TFR', value: 470000, bold: true }, { label: 'D. Debiti', value: 1550000, bold: true }, { label: ' - v/Banche (M/L)', value: 850000, indent: true }, { label: ' - v/Banche (Breve)', value: 200000, indent: true }, { label: ' - v/Fornitori', value: 380000, indent: true }, { label: ' - Tributari/Inps', value: 120000, indent: true }, { label: 'TOTALE PASSIVO E NETTO', value: 3270000, total: true }];
+
+        const dataCashFlow12M = {
+            months: ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'],
+            saldoIniziale: 340000,
+            entrate: [
+                { label: 'Incassi Clienti Nazionali', values: [100000, 110000, 90000, 120000, 130000, 110000, 100000, 80000, 150000, 140000, 110000, 120000], hasDetails: true, details: [{label:'Alfa S.p.A.', values:[40000,50000,30000,60000,70000,50000,40000,30000,80000,70000,50000,60000]},{label:'Beta S.r.l.', values:[60000,60000,60000,60000,60000,60000,60000,50000,70000,70000,60000,60000]}] },
+                { label: 'Incassi Clienti Esteri', values: [50000, 50000, 50000, 50000, 50000, 50000, 50000, 40000, 60000, 60000, 50000, 50000], hasDetails: true, details: [{label:'Gamma Gmbh', values:[50000,50000,50000,50000,50000,50000,50000,40000,60000,60000,50000,50000]}] },
+                { label: 'Anticipi da Banche (SBF)', values: [0, 0, 0, 30000, 0, 0, 0, 0, 0, 40000, 0, 0], hasDetails: false }
+            ],
+            uscite: [
+                { label: 'Pagamento Fornitori Strategici', values: [-60000, -70000, -50000, -60000, -70000, -60000, -50000, -40000, -80000, -70000, -60000, -60000], hasDetails: true, details: [{label:'Fornitore Acciai Srl', values:[-40000,-50000,-30000,-40000,-50000,-40000,-30000,-20000,-50000,-50000,-40000,-40000]}, {label:'Plastica Spa', values:[-20000,-20000,-20000,-20000,-20000,-20000,-20000,-20000,-30000,-20000,-20000,-20000]}] },
+                { label: 'Pagamento Spedizionieri', values: [-20000, -20000, -20000, -20000, -20000, -20000, -20000, -15000, -25000, -25000, -20000, -20000], hasDetails: false },
+                { label: 'Pagamento Utenze Locali', values: [-15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000], hasDetails: true, details:[{label:'Enel Energia', values:[-10000,-10000,-10000,-10000,-10000,-10000,-10000,-10000,-10000,-10000,-10000,-10000]}, {label:'Telecom', values:[-5000,-5000,-5000,-5000,-5000,-5000,-5000,-5000,-5000,-5000,-5000,-5000]}] },
+                { label: 'Stipendi Personale e Dirigenti', values: [-45000, -45000, -45000, -45000, -45000, -45000, -45000, -45000, -45000, -45000, -45000, -75000], hasDetails: false },
+                { label: 'Versamento F24 (INPS/IRPEF)', values: [-15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -25000], hasDetails: false },
+                { label: 'Liquidazione IVA', values: [-10000, -10000, -10000, -30000, -10000, -10000, -10000, -30000, -10000, -10000, -10000, -30000], hasDetails: false },
+                { label: 'Rate Mutui Intesa/Unicredit', values: [-15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000, -15000], hasDetails: false }
+            ]
+        };
+
+        const dataCdgBase = [
+            { label: 'Ricavi di Vendita', bdg: 600000, real: 625000, inv: false },
+            { label: 'Costi Variabili', bdg: 310000, real: 335000, inv: true },
+            { label: 'Costi Fissi e Struttura', bdg: 180000, real: 175000, inv: true },
+            { label: 'Margine Operativo (EBITDA)', bdg: 110000, real: 115000, inv: false, bold: true }
+        ];
+
+        // ==========================================
+        // GESTIONE RENDER TABELLE DINAMICHE
+        // ==========================================
+        function renderCdgBudget() {
+            const thead = document.getElementById('cdg-table-head');
+            const tbody = document.getElementById('cdg-table-body');
+            if(!thead || !tbody) return;
+            
+            let thHTML = `<th class="pb-2">Voce Economica</th><th class="pb-2 text-right">Budget</th><th class="pb-2 text-right">Reale</th><th class="pb-2 text-right">Scostamento</th>`;
+            if (showPY) thHTML += `<th class="pb-2 text-right text-indigo-400">Anno Prec.</th>`;
+            thead.innerHTML = thHTML;
+            
+            tbody.innerHTML = '';
+            dataCdgBase.forEach(row => {
+                const bdg = row.bdg * currentPeriodMultiplier;
+                const real = row.real * currentPeriodMultiplier;
+                const py = real * 0.91;
+                
+                let diff = real - bdg;
+                let diffPct = (diff / bdg) * 100;
+                let isPositive = row.inv ? (diff <= 0) : (diff >= 0);
+                let colorCls = isPositive ? 'text-emerald-600' : 'text-rose-600';
+                
+                const tr = document.createElement('tr');
+                tr.className = row.bold ? 'bg-slate-50 font-bold border-t-2 border-slate-200' : 'border-b border-slate-50 hover:bg-slate-50';
+                
+                let html = `<td class="py-3 ${row.bold ? 'text-slate-900 px-2' : 'font-semibold text-slate-700'}">${row.label}</td><td class="py-3 text-right">€ ${curr.format(bdg).replace('€','').trim()}</td><td class="py-3 text-right">€ ${curr.format(real).replace('€','').trim()}</td><td class="py-3 text-right"><span class="${colorCls} font-bold">${diffPct>0?'+':''}${diffPct.toFixed(1)}%</span></td>`;
+                if(showPY) html += `<td class="py-3 text-right text-indigo-800 bg-indigo-50/30">€ ${curr.format(py).replace('€','').trim()}</td>`;
+                
+                tr.innerHTML = html; tbody.appendChild(tr);
+            });
+        }
+
+        function renderRendicontoFinanziario() {
+            const tbody = document.getElementById('rendiconto-body');
+            if(!tbody) return;
+            
+            const baseRF = { utile: 210000, ammort: 210000, varCap: -45000, flussiInv: -150000, flussiFin: -195000 };
+            
+            const u = baseRF.utile * currentPeriodMultiplier;
+            const a = baseRF.ammort * currentPeriodMultiplier;
+            const vc = baseRF.varCap * currentPeriodMultiplier;
+            const fA = u + a + vc; 
+            const fB = baseRF.flussiInv * currentPeriodMultiplier;
+            const fC = baseRF.flussiFin * currentPeriodMultiplier;
+            const net = fA + fB + fC;
+
+            tbody.innerHTML = `<tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 font-semibold text-slate-700">Utile d'Esercizio</td><td class="p-2 text-right">${curr.format(u)}</td></tr><tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-slate-600">+ Ammortamenti e Accantonamenti</td><td class="p-2 text-right">${curr.format(a)}</td></tr><tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-slate-600">+/- Variazione Capitale Circolante Netto</td><td class="p-2 text-right ${vc<0?'text-rose-600':''}">${curr.format(vc)}</td></tr><tr class="bg-indigo-50 border-y-2 border-indigo-200"><td class="p-2 font-bold text-indigo-900">A. Flusso di Cassa della Gestione Operativa</td><td class="p-2 text-right font-bold text-indigo-900">${curr.format(fA)}</td></tr><tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-slate-600">B. Flusso di Cassa da Attività di Investimento</td><td class="p-2 text-right text-rose-600">${curr.format(fB)}</td></tr><tr class="border-b border-slate-100 hover:bg-slate-50"><td class="p-2 text-slate-600">C. Flusso di Cassa da Attività di Finanziamento</td><td class="p-2 text-right text-rose-600">${curr.format(fC)}</td></tr><tr class="bg-slate-100"><td class="p-2 font-black text-slate-800 uppercase text-xs">Incremento/Decremento Liquidità (A+B+C)</td><td class="p-2 text-right font-black ${net>=0?'text-emerald-600':'text-rose-600'}">${net>0?'+':''}${curr.format(net)}</td></tr>`;
+        }
+
+        window.toggleDetails = function(rowId) {
+            const rows = document.querySelectorAll(`.detail-${rowId}`);
+            const icon = document.getElementById(`icon-${rowId}`);
+            let isOpen = false;
+            rows.forEach(r => { r.classList.toggle('open'); if (r.classList.contains('open')) isOpen = true; });
+            if (isOpen && icon) icon.classList.add('rotate-90');
+            else if (icon) icon.classList.remove('rotate-90');
+        }
+
+        function renderContoEconomico() {
+            const thead = document.getElementById('ce-header-row');
+            const tbody = document.getElementById('ce-body');
+            if(!tbody || !thead) return;
+            
+            let thHTML = `<th class="p-4 w-2/4">Piano dei Conti / Voce Aggregata</th><th class="p-4 text-right w-1/4">Valore Assoluto (€)</th>`;
+            if (showPY) thHTML += `<th class="p-4 text-right w-1/4 text-indigo-500">Anno Prec. (€)</th>`;
+            thHTML += `<th class="p-4 text-right w-1/4">Incidenza % su VdP</th>`;
+            thead.innerHTML = thHTML;
+            tbody.innerHTML = '';
+            
+            const ricaviTotaliBase = 2550000;
+            const ricaviTotali = ricaviTotaliBase * currentPeriodMultiplier;
+
+            dataCE.forEach(row => {
+                const tr = document.createElement('tr');
+                const val = row.value * currentPeriodMultiplier;
+                const pyVal = val * 0.91; 
+                const perc = val / ricaviTotali;
+                
+                if (row.type === 'header' || row.type === 'margin' || row.type === 'margin_net') {
+                    const bgClass = row.type === 'margin_net' ? 'bg-indigo-600 text-white border-t-2 border-indigo-700' : (row.type === 'header' ? 'bg-slate-100 border-t border-slate-300' : 'bg-slate-200 border-t border-slate-300');
+                    tr.className = `font-bold uppercase tracking-wider text-[11px] ${bgClass}`;
+                    let html = `<td class="p-4">${row.label}</td><td class="p-4 text-right text-sm">${curr.format(val)}</td>`;
+                    if(showPY) html += `<td class="p-4 text-right text-sm ${row.type==='margin_net'?'text-indigo-200':'text-indigo-700 bg-indigo-50/50'}">${curr.format(pyVal)}</td>`;
+                    html += `<td class="p-4 text-right ${row.type === 'margin_net' ? 'text-indigo-200' : 'text-slate-500'} text-[10px]">${pct.format(perc)}</td>`;
+                    tr.innerHTML = html;
+                } else {
+                    const valColorClass = val > 0 ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold';
+                    tr.className = 'cursor-pointer hover:bg-slate-50 transition border-b border-slate-100';
+                    if (row.hasDetails) tr.onclick = () => toggleDetails(row.id);
+                    
+                    let iconStr = row.hasDetails ? `<i data-lucide="chevron-right" class="w-3 h-3 transition-transform" id="icon-${row.id}"></i>` : `<i data-lucide="minus" class="w-3 h-3 opacity-0"></i>`;
+                    let html = `<td class="p-4 pl-8 flex items-center gap-2 text-xs font-semibold ${row.hasDetails ? 'text-indigo-700' : 'text-slate-600'}">${iconStr}${row.label}</td><td class="p-4 text-right text-xs ${valColorClass}">${curr.format(val)}</td>`;
+                    if(showPY) html += `<td class="p-4 text-right text-xs text-indigo-800 bg-indigo-50/30">${curr.format(pyVal)}</td>`;
+                    html += `<td class="p-4 text-right text-slate-400 text-[10px]">${pct.format(perc)}</td>`;
+                    tr.innerHTML = html;
+                    tbody.appendChild(tr);
+                    
+                    if(row.hasDetails) {
+                        row.details.forEach(det => {
+                            const trDet = document.createElement('tr');
+                            const detVal = det.value * currentPeriodMultiplier;
+                            const detPy = detVal * 0.91;
+                            trDet.className = `details-row border-b border-slate-50 text-[10px] font-medium text-slate-500 detail-${row.id}`;
+                            let detHtml = `<td class="p-3 pl-16 flex items-center"><span class="bg-slate-100 text-slate-400 px-1 rounded mr-2 font-mono text-[9px]">${det.code}</span>${det.label}</td><td class="p-3 text-right text-rose-500">${curr.format(detVal)}</td>`;
+                            if(showPY) detHtml += `<td class="p-3 text-right text-indigo-400 bg-indigo-50/30">${curr.format(detPy)}</td>`;
+                            detHtml += `<td class="p-3 text-right text-slate-400"></td>`;
+                            trDet.innerHTML = detHtml;
+                            tbody.appendChild(trDet);
+                        });
+                        return;
+                    }
+                }
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        function renderStatoPatrimoniale() {
+            const renderTable = (data, elementId) => {
+                const tbody = document.getElementById(elementId);
+                if(!tbody) return;
+                tbody.innerHTML = '';
+                data.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.className = row.total ? 'bg-slate-800 text-white font-bold text-sm' : 'border-b border-slate-100 text-slate-700';
+                    const pad = row.indent ? 'pl-8 text-xs text-slate-500' : 'pl-4 text-xs font-bold';
+                    tr.innerHTML = `<td class="p-3 ${row.total ? 'uppercase pl-4' : pad}">${row.label}</td><td class="p-3 text-right font-semibold ${row.total ? '' : 'text-xs'}">${curr.format(row.value)}</td>`;
+                    tbody.appendChild(tr);
+                });
+            };
+            renderTable(dataSP_Attivo, 'table-attivo');
+            renderTable(dataSP_Passivo, 'table-passivo');
+        }
+
+        window.renderCashFlow = function() {
+            const thead = document.getElementById('cf-header');
+            const tbody = document.getElementById('cf-body');
+            
+            const startMonthIdx = parseInt(document.getElementById('cf-start-month')?.value || 0);
+            const duration = parseInt(document.getElementById('cf-duration')?.value || 6);
+            const isPY = document.getElementById('cf-compare-py')?.checked || false;
+
+            if(!thead || !tbody) return;
+            
+            let displayMonths = [];
+            for(let i=0; i<duration; i++) {
+                let idx = (startMonthIdx + i) % 12;
+                displayMonths.push({ name: dataCashFlow12M.months[idx], idx: idx });
+            }
+
+            let thHTML = `<th class="p-4 min-w-[200px] sticky left-0 bg-slate-50 z-10">Mastro Finanziario</th>`;
+            displayMonths.forEach(m => {
+                if(isPY) thHTML += `<th class="p-4 text-center min-w-[150px] border-l border-slate-300 bg-slate-100">${m.name} AP</th>`;
+                thHTML += `<th class="p-4 text-right min-w-[120px] ${isPY?'bg-emerald-50':''}">${m.name}</th>`;
+            });
+            thead.innerHTML = thHTML;
+            tbody.innerHTML = '';
+
+            let totaliEntrate = Array(duration).fill(0), totaliUscite = Array(duration).fill(0);
+            let totaliEntratePY = Array(duration).fill(0), totaliUscitePY = Array(duration).fill(0);
+            
+            const sliceData = (arr) => displayMonths.map(m => arr[m.idx]);
+            const sliceDataPY = (arr) => displayMonths.map(m => arr[m.idx] * 0.88);
+
+            dataCashFlow12M.entrate.forEach(cat => { let vals = sliceData(cat.values); vals.forEach((v, i) => totaliEntrate[i] += v); });
+            dataCashFlow12M.uscite.forEach(cat => { let vals = sliceData(cat.values); vals.forEach((v, i) => totaliUscite[i] += v); });
+            if(isPY){
+                dataCashFlow12M.entrate.forEach(cat => { let vals = sliceDataPY(cat.values); vals.forEach((v, i) => totaliEntratePY[i] += v); });
+                dataCashFlow12M.uscite.forEach(cat => { let vals = sliceDataPY(cat.values); vals.forEach((v, i) => totaliUscitePY[i] += v); });
+            }
+
+            let saldiMese = totaliEntrate.map((e, i) => e + totaliUscite[i]);
+            let saldiCumulati = [], currentSaldo = dataCashFlow12M.saldoIniziale;
+            saldiMese.forEach(sm => { currentSaldo += sm; saldiCumulati.push(currentSaldo); });
+
+            let saldiMesePY = totaliEntratePY.map((e, i) => e + totaliUscitePY[i]);
+            let saldiCumulatiPY = [], currentSaldoPY = dataCashFlow12M.saldoIniziale * 0.8;
+            if(isPY) saldiMesePY.forEach(sm => { currentSaldoPY += sm; saldiCumulatiPY.push(currentSaldoPY); });
+
+            const createRow = (label, valuesCY, valuesPY, type, parentId = '', hasDetails=false, rawDetails=[]) => {
+                const tr = document.createElement('tr');
+                let classes = '', labelHTML = '';
+                
+                if (type === 'header') {
+                    classes += 'bg-slate-100 font-bold cursor-pointer hover:bg-slate-200 transition text-[11px] uppercase border-t border-slate-300';
+                    tr.onclick = () => toggleDetails(parentId);
+                    labelHTML = `<td class="p-3 pl-4 sticky left-0 bg-slate-100 z-10 flex items-center gap-2 text-slate-800"><i data-lucide="chevron-right" class="w-3 h-3 transition-transform" id="icon-${parentId}"></i>${label}</td>`;
+                } else if (type === 'net') {
+                    classes += 'bg-slate-200 font-black text-slate-800 text-xs uppercase border-t-2 border-slate-300';
+                    labelHTML = `<td class="p-4 pl-4 sticky left-0 bg-slate-200 z-10">${label}</td>`;
+                } else if (type === 'cumulative') {
+                    classes += 'bg-indigo-600 text-white font-black text-sm uppercase';
+                    labelHTML = `<td class="p-4 pl-4 sticky left-0 bg-indigo-600 z-10">${label}</td>`;
+                } else if (type === 'initial') {
+                    classes += 'bg-slate-800 text-white font-bold text-xs uppercase border-b-4 border-slate-900';
+                    labelHTML = `<td class="p-4 pl-4 sticky left-0 bg-slate-800 z-10">${label}</td>`;
+                } else {
+                    classes += 'cursor-pointer hover:bg-slate-50 transition border-b border-slate-100 bg-white';
+                    if (hasDetails) tr.onclick = () => toggleDetails(parentId + '-child');
+                    let iconStr = hasDetails ? `<i data-lucide="chevron-right" class="w-3 h-3 transition-transform" id="icon-${parentId}-child"></i>` : `<i data-lucide="minus" class="w-3 h-3 opacity-0"></i>`;
+                    labelHTML = `<td class="p-3 pl-8 sticky left-0 bg-white z-10 flex items-center gap-2 text-xs font-semibold ${hasDetails ? 'text-indigo-700' : 'text-slate-600'}">${iconStr}${label}</td>`;
+                }
+
+                tr.className = classes;
+                let valuesHTML = '';
+                for(let i=0; i<duration; i++){
+                    let vCY = valuesCY[i];
+                    let vPY = isPY ? valuesPY[i] : null;
+                    let colorCY = (type !== 'cumulative' && type !== 'initial' && type !== 'net') ? (vCY > 0 ? 'text-emerald-600' : (vCY < 0 ? 'text-rose-600' : 'text-slate-400')) : '';
+                    let boldCls = type === 'header'||type==='net'||type==='cumulative' ? 'font-bold':'';
+                    if(isPY) valuesHTML += `<td class="p-3 text-center text-slate-500 border-l border-slate-300 bg-slate-50/50 ${boldCls}">${curr.format(vPY)}</td>`;
+                    valuesHTML += `<td class="p-3 text-right ${colorCY} ${boldCls} ${isPY?'bg-emerald-50/30':''}">${curr.format(vCY)}</td>`; 
+                }
+                tr.innerHTML = labelHTML + valuesHTML;
+                tbody.appendChild(tr);
+
+                if(hasDetails && rawDetails.length > 0) {
+                    rawDetails.forEach((det, idx) => {
+                        const trDet = document.createElement('tr');
+                        trDet.className = `details-row border-b border-slate-50 text-[10px] font-medium text-slate-500 detail-${parentId}-child`;
+                        let detHTML = `<td class="p-2 pl-16 flex items-center gap-2 sticky left-0 bg-slate-50 z-10 border-r border-slate-100"><i data-lucide="corner-down-right" class="w-3 h-3 text-slate-400"></i>${det.label}</td>`;
+                        
+                        let slValCY = sliceData(det.values);
+                        let slValPY = isPY ? sliceDataPY(det.values) : null;
+
+                        for(let i=0; i<duration; i++){
+                            if(isPY) detHTML += `<td class="p-2 text-center text-slate-400 border-l border-slate-300">${curr.format(slValPY[i])}</td>`;
+                            let detColor = slValCY[i] > 0 ? 'text-emerald-500' : 'text-rose-500';
+                            detHTML += `<td class="p-2 text-right ${detColor} ${isPY?'bg-emerald-50/10':''}">${curr.format(slValCY[i])}</td>`;
+                        }
+                        trDet.innerHTML = detHTML;
+                        tbody.appendChild(trDet);
+                    });
+                }
+            };
+
+            let valSaldoIniziale = [dataCashFlow12M.saldoIniziale];
+            let valSaldoInizialePY = isPY ? [dataCashFlow12M.saldoIniziale * 0.8] : [];
+            for(let i=1; i<duration; i++) {
+                valSaldoIniziale.push(saldiCumulati[i-1]);
+                if(isPY) valSaldoInizialePY.push(saldiCumulatiPY[i-1]);
+            }
+            
+            createRow('SALDO LIQUIDITÀ INIZIALE', valSaldoIniziale, valSaldoInizialePY, 'initial');
+            createRow('TOTALE ENTRATE', totaliEntrate, totaliEntratePY, 'header', 'cf-in');
+            dataCashFlow12M.entrate.forEach((cat, idx) => createRow(cat.label, sliceData(cat.values), isPY?sliceDataPY(cat.values):[], 'child', 'cf-in', cat.hasDetails, cat.details));
+            createRow('TOTALE USCITE', totaliUscite, totaliUscitePY, 'header', 'cf-out');
+            dataCashFlow12M.uscite.forEach((cat, idx) => createRow(cat.label, sliceData(cat.values), isPY?sliceDataPY(cat.values):[], 'child', 'cf-out', cat.hasDetails, cat.details));
+            createRow('FLUSSO NETTO DEL PERIODO', saldiMese, saldiMesePY, 'net');
+            createRow('SALDO LIQUIDITÀ FINALE', saldiCumulati, saldiCumulatiPY, 'cumulative');
+            
+            window.cfChartData = { labels: displayMonths.map(m=>m.name), entrate: totaliEntrate, uscite: totaliUscite.map(v => Math.abs(v)), saldiCumulati: saldiCumulati };
+            if(isPY) window.cfChartData.saldiPY = saldiCumulatiPY;
+
+            if(window.cashFlowChartInst) window.cashFlowChartInst.destroy();
+            let ds = [
+                { label: 'Entrate', data: window.cfChartData.entrate, backgroundColor: '#10b981', borderRadius: 4, order: 2 }, 
+                { label: 'Uscite', data: window.cfChartData.uscite, backgroundColor: '#f43f5e', borderRadius: 4, order: 3 }, 
+                { label: 'Saldo Cassa', data: window.cfChartData.saldiCumulati, type: 'line', borderColor: '#4f46e5', backgroundColor: 'rgba(79, 70, 229, 0.1)', borderWidth: 3, fill: true, tension: 0.3, order: 1, pointBackgroundColor: '#4f46e5' }
+            ];
+            if(isPY) ds.push({ label: 'Saldo Cassa (AP)', data: window.cfChartData.saldiPY, type: 'line', borderColor: '#94a3b8', borderDash: [5,5], borderWidth: 2, fill: false, tension: 0.3, order: 0, pointBackgroundColor: '#94a3b8' });
+
+            const canvas = document.getElementById('cashFlowPrevisionaleChart');
+            if(canvas) {
+                window.cashFlowChartInst = new Chart(canvas.getContext('2d'), { 
+                    type: 'bar', data: { labels: window.cfChartData.labels, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false } } 
+                });
+            }
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // LOGICA BENCHMARK SETTORIALE
+        // ==========================================
+        const companyKPIs = { roi: { val: 11.6, name: 'ROI', format: 'pct', isHigherBetter: true }, roe: { val: 16.8, name: 'ROE', format: 'pct', isHigherBetter: true }, liq: { val: 2.03, name: 'Current Ratio', format: 'num', isHigherBetter: true }, lev: { val: 1.24, name: 'Leva Finanziaria', format: 'num', isHigherBetter: false }, mag: { val: 219, name: 'Rotazione Magazzino', format: 'gg', isHigherBetter: false } };
+        const mockApiBenchmarks = { manifattura: { roi: 8.5, roe: 12.0, liq: 1.50, lev: 1.80, mag: 60 }, servizi: { roi: 15.0, roe: 20.5, liq: 2.10, lev: 0.80, mag: 5 }, commercio: { roi: 6.0, roe: 9.5, liq: 1.10, lev: 2.50, mag: 30 } };
+        function formatVal(val, type) { if(type === 'pct') return val.toFixed(1) + '%'; if(type === 'gg') return val + ' gg'; return val.toFixed(2); }
+
+        window.loadBenchmarks = function() {
+            const sector = document.getElementById('sector-select');
+            const loader = document.getElementById('api-loading');
+            const tbody = document.getElementById('bench-table-body');
+            if(!loader || !tbody || !sector) return;
+            loader.classList.remove('hidden');
+            setTimeout(() => {
+                const bench = mockApiBenchmarks[sector.value];
+                if(!bench) return;
+                tbody.innerHTML = '';
+                Object.keys(companyKPIs).forEach(key => {
+                    const comp = companyKPIs[key]; const benchVal = bench[key];
+                    let diffAss = comp.val - benchVal; let diffRel = (diffAss / benchVal) * 100;
+                    let isPositive = comp.isHigherBetter ? diffAss > 0 : diffAss < 0;
+                    let badgeClass = ''; let badgeText = ''; let iconName = '';
+                    if (isPositive) { if(Math.abs(diffRel) > 15) { badgeClass = 'bg-emerald-100 text-emerald-800 border border-emerald-200'; badgeText = 'Eccellente'; iconName='award'; } else { badgeClass = 'bg-blue-100 text-blue-800 border border-blue-200'; badgeText = 'Buono'; iconName='thumbs-up'; } } 
+                    else { if(Math.abs(diffRel) > 20) { badgeClass = 'bg-rose-100 text-rose-800 border border-rose-200'; badgeText = 'Allerta'; iconName='alert-triangle'; } else { badgeClass = 'bg-amber-100 text-amber-800 border border-amber-200'; badgeText = 'Da Monitorare'; iconName='eye'; } }
+                    if (Math.abs(diffRel) < 2) { badgeClass = 'bg-slate-100 text-slate-800 border border-slate-200'; badgeText = 'In Linea'; iconName='minus'; }
+                    
+                    const tr = document.createElement('tr'); tr.className = 'hover:bg-slate-50 transition';
+                    tr.innerHTML = `<td class="p-4 font-semibold text-slate-800 text-xs">${comp.name}</td><td class="p-4 text-center font-bold text-slate-800">${formatVal(comp.val, comp.format)}</td><td class="p-4 text-center font-bold text-indigo-700 bg-indigo-50/50">${formatVal(benchVal, comp.format)}</td><td class="p-4 text-center text-xs font-semibold ${diffAss > 0 ? 'text-emerald-600' : 'text-rose-600'}">${diffAss > 0 ? '+' : ''}${formatVal(diffAss, comp.format)}</td><td class="p-4 text-center text-xs font-black ${isPositive ? 'text-emerald-600' : 'text-rose-600'}">${diffRel > 0 ? '+' : ''}${diffRel.toFixed(1)}%</td><td class="p-4 text-center"><span class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider ${badgeClass}"><i data-lucide="${iconName}" class="w-3 h-3"></i> ${badgeText}</span></td>`;
+                    tbody.appendChild(tr);
+                });
+                loader.classList.add('hidden'); lucide.createIcons();
+            }, 500);
+        }
+
+        // ==========================================
+        // UTILS E NAVIGAZIONE
+        // ==========================================
+        window.updateGovScore = function() {
+            const checkboxes = document.querySelectorAll('.gov-checkbox');
+            if(checkboxes.length === 0) return;
+            let checked = 0; checkboxes.forEach(cb => { if (cb.checked) checked++; });
+            const pct = (checked / checkboxes.length) * 100;
+            const bar = document.getElementById('gov-progress-bar');
+            const label = document.getElementById('gov-score-label');
+            if(bar && label){
+                bar.style.width = pct + '%'; label.innerText = Math.round(pct) + '%';
+                bar.className = `transition-all duration-500 h-2 rounded-full ${pct < 50 ? 'bg-rose-500' : (pct < 100 ? 'bg-amber-500' : 'bg-emerald-500')}`;
+                label.className = `text-sm font-black ${pct < 50 ? 'text-rose-600' : (pct < 100 ? 'text-amber-600' : 'text-emerald-600')}`;
+            }
+        }
+        
+        window.switchTab = function(tabId) {
+            document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(`view-${tabId}`).classList.add('active');
+            document.getElementById(`nav-${tabId}`).classList.add('active');
+            
+            // Gestione visibilità Header standard vs Cashflow
+            const stdFilter = document.getElementById('filter-standard');
+            const cfFilter = document.getElementById('filter-cashflow');
+            
+            if(stdFilter) { stdFilter.classList.add('hidden'); stdFilter.classList.remove('md:flex'); }
+            if(cfFilter) { cfFilter.classList.add('hidden'); cfFilter.classList.remove('md:flex'); }
+
+            if (['dashboard', 'cdg', 'ce'].includes(tabId)) {
+                if(stdFilter) { stdFilter.classList.remove('hidden'); stdFilter.classList.add('md:flex'); }
+            } else if (tabId === 'cashflow') {
+                if(cfFilter) { cfFilter.classList.remove('hidden'); cfFilter.classList.add('md:flex'); }
+            }
+
+            const titles = { 'dashboard': 'Analisi Accertamento Crisi', 'cdg': 'Indicatori e Scostamenti', 'ce': 'Bilancio Dettagliato', 'cashflow': 'Budget di Tesoreria', 'gov': 'Struttura e Governance', 'calendar': 'Calendario Adempimenti', 'procedure': 'Manuale Procedure Aziendali', 'import': 'Acquisizione Dati' };
+            document.getElementById('page-title').innerText = titles[tabId];
+            
+            setTimeout(() => {
+                if (tabId === 'dashboard') runDiagramAI();
+                if (tabId === 'cashflow') renderCashFlow();
+                if (tabId === 'cdg') { if(window.marginChartInst) window.marginChartInst.destroy(); window.marginChartInst = new Chart(document.getElementById('marginChart').getContext('2d'), { type: 'bar', data: { labels: ['Linea A', 'Linea B', 'Servizi', 'Ricambi'], datasets: [{ label: 'Margine (€)', data: [150000, -25000, 85000, 40000], backgroundColor: (ctx)=>ctx.raw>0?'#10b981':'#f43f5e', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: (ctx)=>ctx.tick.value===0?'#94a3b8':'#f1f5f9', lineWidth: (ctx)=>ctx.tick.value===0?2:1 } } } } }); }
+                if (tabId === 'gov') { renderChecklists(); renderOrgChart(); updateGovScore(); }
+                if (tabId === 'calendar') { renderCalendar(); }
+            }, 50);
+        }
+
+        // ==========================================
+        // INIT
+        // ==========================================
+        window.onload = () => {
+            updatePeriodData(); 
+            renderStatoPatrimoniale();
+            runDiagramAI();
+            loadBenchmarks();
+            renderChecklists();
+            updateGovScore();
+            renderOrgChart();
+        };
+
+        // Funzioni minori
+        window.runDiagramAI = function() {
+            document.querySelectorAll('.flow-node').forEach(el => { el.classList.remove('node-active-blue', 'node-active-red', 'node-active-green'); el.classList.add('node-dimmed'); });
+            document.querySelectorAll('.svg-line').forEach(el => { el.classList.remove('line-active-blue', 'line-active-red', 'line-active-green'); el.classList.add('line-dimmed'); });
+            document.querySelectorAll('.flow-label').forEach(el => { el.classList.remove('label-active-blue', 'label-active-red', 'label-active-green'); el.classList.add('label-dimmed'); });
+            document.getElementById('esito-analisi').classList.add('hidden');
+            const pn = document.getElementById('sim-pn').value, dscr = document.getElementById('sim-dscr').value, soglie = document.getElementById('sim-soglie').value, ritardi = document.getElementById('sim-ritardi').checked, continuita = document.getElementById('sim-continuita').checked;
+            const lightNode = (id, color) => { const el = document.getElementById(id); if(el) { el.classList.remove('node-dimmed'); el.classList.add(`node-active-${color}`); } };
+            const lightLine = (id, color, lblId) => { const line = document.getElementById(id); if(line) { line.classList.remove('line-dimmed'); line.classList.add(`line-active-${color}`); } const lbl = document.getElementById(lblId); if(lbl) { lbl.classList.remove('label-dimmed'); lbl.classList.add(`label-active-${color}`); } };
+            setTimeout(() => lightNode('node-pn', 'blue'), 100);
+            if (pn === 'neg') { setTimeout(() => { lightLine('path-pn-red', 'red', 'lbl-pn-neg'); lightNode('node-red', 'red'); showEsito(true, "Art. 13 c.2 - Patrimonio Netto Negativo. Causa immediata di presunzione stato di crisi."); }, 800); return; } 
+            else { setTimeout(() => { lightLine('path-pn-dscr', 'blue', 'lbl-pn-pos'); lightNode('node-dscr', 'blue'); }, 800);
+                setTimeout(() => {
+                    if (dscr === '<1') { lightLine('path-dscr-red', 'red', 'lbl-dscr-lt1'); lightNode('node-red', 'red'); showEsito(true, "Art. 13 c.2 - DSCR inferiore a 1. Presunzione di stato di crisi."); } 
+                    else if (dscr === '>1') { lightLine('path-dscr-green', 'green', 'lbl-dscr-gt1'); lightNode('node-green', 'green'); showEsito(false, "Art. 13 c.2 - DSCR adeguato (>1). Assenza di presunzione di crisi."); } 
+                    else if (dscr === 'na') { lightLine('path-dscr-soglie', 'blue', 'lbl-dscr-na'); lightNode('node-soglie', 'blue');
+                        setTimeout(() => { if (soglie === 'sup') { lightLine('path-soglie-red', 'red', 'lbl-soglie-sup'); lightNode('node-red', 'red'); showEsito(true, "Art. 13 c.2 - Superamento congiunto di tutte le soglie settoriali. Presunzione di stato di crisi."); } 
+                            else { lightLine('path-soglie-green', 'green', 'lbl-soglie-non'); lightNode('node-green', 'green'); showEsito(false, "Art. 13 c.2 - DSCR non disponibile, ma non si rileva il superamento congiunto delle soglie settoriali."); } }, 800);
+                    }
+                }, 1600);
+            }
+            setTimeout(() => {
+                if (ritardi) { lightNode('node-ritardi', 'red'); lightLine('path-ritardi-red', 'red', 'lbl-ritardi-si'); lightNode('node-red', 'red'); showEsito(true, "Art. 24 - Segnalazioni ritardi rilevanti nei pagamenti. Presunzione di crisi attivata."); } else { lightNode('node-ritardi', 'blue'); }
+                if (continuita) { lightNode('node-cont', 'red'); lightLine('path-cont-red', 'red', 'lbl-cont-si'); lightNode('node-red', 'red'); showEsito(true, "Assenza del presupposto di continuità aziendale rilevata per l'esercizio in corso."); } else { lightNode('node-cont', 'blue'); }
+            }, 500);
+        }
+        function showEsito(isCrisis, testo) { const esito = document.getElementById('esito-analisi'); esito.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'bg-emerald-50', 'border-emerald-200'); document.getElementById('esito-icon').className = `p-2 rounded-lg text-white ${isCrisis ? 'bg-rose-600' : 'bg-emerald-600'}`; document.getElementById('esito-icon').innerHTML = isCrisis ? '<i data-lucide="alert-octagon" class="w-6 h-6"></i>' : '<i data-lucide="check-circle" class="w-6 h-6"></i>'; document.getElementById('esito-titolo').innerText = isCrisis ? 'Presunzione Stato di Crisi Rilevata' : 'Equilibrio Aziendale Confermato'; document.getElementById('esito-titolo').className = `font-black text-sm uppercase tracking-wide ${isCrisis ? 'text-rose-800' : 'text-emerald-800'}`; document.getElementById('esito-testo').innerText = testo; document.getElementById('esito-testo').className = `text-xs mt-1 ${isCrisis ? 'text-rose-700' : 'text-emerald-700'}`; esito.classList.add(isCrisis ? 'bg-rose-50' : 'bg-emerald-50', isCrisis ? 'border-rose-200' : 'border-emerald-200'); lucide.createIcons(); }
+        
+        window.switchProcTab = function(procId) { document.querySelectorAll('.proc-view').forEach(el => el.classList.remove('active')); document.querySelectorAll('.proc-item').forEach(el => el.classList.remove('active')); document.getElementById(`pview-${procId}`).classList.add('active'); document.getElementById(`proc-${procId}`).classList.add('active'); }
+        
+        let isEditingProc = false;
+        window.toggleEditProcedure = function() { isEditingProc = !isEditingProc; const btn = document.getElementById('btn-edit-proc'); const txt = document.getElementById('text-edit-proc'); const editableElements = document.querySelectorAll('.editable-elem'); if (isEditingProc) { txt.innerText = "Salva"; btn.classList.replace('bg-indigo-50', 'bg-emerald-500'); btn.classList.replace('text-indigo-700', 'text-white'); btn.classList.replace('hover:bg-indigo-100', 'hover:bg-emerald-600'); editableElements.forEach(el => { el.contentEditable = "true"; el.classList.add('editable-active'); }); showToast("Modalità Modifica", "Ora puoi editare i testi del manuale direttamente."); } else { txt.innerText = "Modifica"; btn.classList.replace('bg-emerald-500', 'bg-indigo-50'); btn.classList.replace('text-white', 'text-indigo-700'); btn.classList.replace('hover:bg-emerald-600', 'hover:bg-indigo-100'); editableElements.forEach(el => { el.contentEditable = "false"; el.classList.remove('editable-active'); }); showToast("Modifiche Salvate", "Il manuale delle procedure è stato aggiornato nel database."); } }
+    </script>
+</body>
+</html>
